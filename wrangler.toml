@@ -1,0 +1,16 @@
+name = "bluefairly"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bluefairly-db"
+database_id = "a37d256c-80e1-410e-b72f-373a8799654d"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "bluefairly-public"
+
+[[r2_buckets]]
+binding = "PRIVATE_BUCKET"
+bucket_name = "bluefairly-private"

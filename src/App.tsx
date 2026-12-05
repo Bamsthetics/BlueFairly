@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   BookOpen,
@@ -14,7 +14,7 @@ import {
   Check,
   Crown,
 } from 'lucide-react';
-import { books, Book, Chapter, User } from './data';
+import { Book, Chapter, User } from './data';
 import { BookCover } from './components/BookCover';
 import { BrandMark } from './components/BrandMark';
 import { AuthView } from './components/AuthView';
@@ -28,6 +28,14 @@ import { AuthorView } from './components/AuthorView';
 import { PrivacyView } from './components/PrivacyView';
 import { TermsView } from './components/TermsView';
 import { RefundView } from './components/RefundView';
+import { AdminDashboardView } from './components/AdminDashboardView';
+import {
+  fetchBookBySlug,
+  fetchBooks,
+  getFallbackBooksWithSlugs,
+  initializePayment,
+  verifyPayment,
+} from './services/api';
 
 /**
  * Optional backdrop image path for the "Letters From Our Library's Ravens" banner.
@@ -49,7 +57,8 @@ type ViewState =
   | 'author'
   | 'privacy'
   | 'terms'
-  | 'refund';
+  | 'refund'
+  | 'admin';
 
 const Navbar = ({
   currentView,
@@ -85,15 +94,13 @@ const Navbar = ({
   return (
     <header className="sticky top-0 w-full z-50 bg-[#F7FAFE]/90 backdrop-blur-md border-b border-slate-200/70">
       <div className="max-w-7xl mx-auto px-10 md:px-16 h-16 md:h-20 flex items-center justify-between gap-8">
-        {/* Zone 1: Brand Title */}
+        {/* Zone 1: Brand Logo */}
         <button
           onClick={onNavigateHome}
-          className="flex items-center gap-2.5 cursor-pointer bg-transparent border-none p-0 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+          aria-label="BlueFairly Home"
+          className="flex items-center cursor-pointer bg-transparent border-none p-0 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
         >
-          <BrandMark className="w-9 h-9" />
-          <span className="font-serif text-xl font-bold text-primary tracking-tight whitespace-nowrap shrink-0">
-            BlueFairly
-          </span>
+          <BrandMark className="h-12 md:h-14 w-auto" />
         </button>
 
         {/* Zone 2: 5 concise single-line nav links */}
@@ -755,16 +762,14 @@ const Footer = ({
       <div>
         <button
           type="button"
+          aria-label="BlueFairly Home"
           onClick={() => {
             onNavigate('landing');
             window.scrollTo(0, 0);
           }}
-          className="flex items-center gap-3 mb-5 cursor-pointer bg-transparent border-none p-0 text-left"
+          className="flex items-center mb-5 cursor-pointer bg-transparent border-none p-0 text-left"
         >
-          <BrandMark variant="light" className="w-10 h-10" />
-          <span className="font-serif text-xl font-bold text-white tracking-tight">
-            BlueFairly
-          </span>
+          <BrandMark variant="light" className="h-14 w-auto" />
         </button>
         <p className="text-sm text-white/75 leading-relaxed max-w-xs">
           Get lost in a world of suspense filled romance books.
@@ -1226,12 +1231,106 @@ const PaywallModal = ({
 };
 
 export default function App() {
-  const [view, setView] = useState<ViewState>('landing');
+  const [catalogBooks, setCatalogBooks] = useState<Book[]>(() => getFallbackBooksWithSlugs());
+  const [view, setView] = useState<ViewState>(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.pathname === '/admin' || window.location.hash === '#admin')
+    ) {
+      return 'admin';
+    }
+    return 'landing';
+  });
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
   const [showPaywall, setShowPaywall] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [selectedAuthorName, setSelectedAuthorName] = useState<string | null>(null);
+  const [checkoutReceipt, setCheckoutReceipt] = useState<{
+    reference?: string | null;
+    downloadUrl?: string | null;
+    bookTitle?: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchBooks().then(({ books: loadedBooks }) => {
+      if (active && loadedBooks.length > 0) {
+        setCatalogBooks(loadedBooks);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncAdminRoute = () => {
+      if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
+        setView('admin');
+      }
+    };
+    window.addEventListener('hashchange', syncAdminRoute);
+    window.addEventListener('popstate', syncAdminRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncAdminRoute);
+      window.removeEventListener('popstate', syncAdminRoute);
+    };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get('reference') || params.get('trxref');
+    if (!reference) return;
+
+    let active = true;
+    verifyPayment(reference).then((result) => {
+      if (!active || !result || !result.verified) return;
+
+      const purchasedBookId =
+        result.purchase_type === 'book' && result.book_id ? String(result.book_id) : null;
+
+      setUser((prev) => {
+        const base: User = prev || {
+          name: result.customer_email?.split('@')[0] || 'Reader',
+          email: result.customer_email || '',
+          isSubscribed: false,
+          purchasedBooks: [],
+        };
+        const nextPurchased =
+          purchasedBookId && !base.purchasedBooks.includes(purchasedBookId)
+            ? [...base.purchasedBooks, purchasedBookId]
+            : base.purchasedBooks;
+        return {
+          ...base,
+          email: base.email || result.customer_email || '',
+          isSubscribed: base.isSubscribed || result.purchase_type === 'subscription',
+          purchasedBooks: nextPurchased,
+        };
+      });
+
+      setCheckoutReceipt({
+        reference: result.reference,
+        downloadUrl: result.download_url ?? null,
+        bookTitle: result.book_title ?? null,
+      });
+      setView('checkout-success');
+
+      // Clean payment callback params from URL
+      const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const canAccessChapter = (book: Book | null, chapter: Chapter): boolean => {
+    if (chapter.isFree) return true;
+    if (!user || !book) return false;
+    return user.isSubscribed || user.purchasedBooks.includes(book.id.toString());
+  };
 
   const navigateToAuthor = (authorName: string) => {
     setSelectedAuthorName(authorName);
@@ -1251,8 +1350,8 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const handleLogin = (name: string, isSubscribed: boolean, isSignup: boolean) => {
-    setUser({ name, email: '', isSubscribed, purchasedBooks: [] });
+  const handleLogin = (name: string, isSubscribed: boolean, isSignup: boolean, email = '') => {
+    setUser({ name, email, isSubscribed, purchasedBooks: [] });
     if (isSignup) {
       setView('pricing');
     } else {
@@ -1261,14 +1360,68 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const handleSubscribe = () => {
-    if (user) {
-      setUser({ ...user, isSubscribed: true });
-    } else {
-      setUser({ name: 'Guest Reader', email: '', isSubscribed: true, purchasedBooks: [] });
+  const startPaystackCheckout = async (purchaseType: 'book' | 'subscription', book?: Book) => {
+    const email = user?.email?.trim() || 'reader@bluefairly.com';
+    try {
+      const init = await initializePayment({
+        email,
+        purchaseType,
+        bookId: book?.id,
+        bookSlug: book?.slug,
+      });
+
+      if (!init.isPreviewFallback && init.authorization_url) {
+        const parsed = new URL(init.authorization_url);
+        if (parsed.protocol === 'https:') {
+          window.location.assign(parsed.toString());
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('Payment initialization error:', err);
     }
+
+    // Seamless fallback in preview mode where Cloudflare/Paystack bindings are unavailable
+    if (purchaseType === 'subscription') {
+      if (user) {
+        setUser({ ...user, isSubscribed: true });
+      } else {
+        setUser({ name: 'Guest Reader', email, isSubscribed: true, purchasedBooks: [] });
+      }
+      setCheckoutReceipt({
+        reference: null,
+        downloadUrl: null,
+        bookTitle: 'BlueFairly Stars',
+      });
+    } else if (book) {
+      if (user) {
+        setUser({
+          ...user,
+          purchasedBooks: user.purchasedBooks.includes(book.id.toString())
+            ? user.purchasedBooks
+            : [...user.purchasedBooks, book.id.toString()],
+        });
+      } else {
+        setUser({
+          name: 'Guest Reader',
+          email,
+          isSubscribed: false,
+          purchasedBooks: [book.id.toString()],
+        });
+      }
+      setCheckoutReceipt({
+        reference: null,
+        downloadUrl: null,
+        bookTitle: book.title,
+      });
+    }
+
     setView('checkout-success');
     window.scrollTo(0, 0);
+  };
+
+  const handleSubscribe = () => {
+    void startPaystackCheckout('subscription');
   };
 
   const handleSkipPricing = () => {
@@ -1289,10 +1442,20 @@ export default function App() {
     setSelectedBook(book);
     setView('preview');
     window.scrollTo(0, 0);
+
+    if (book.slug) {
+      fetchBookBySlug(book.slug).then((freshBook) => {
+        if (freshBook) {
+          setSelectedBook((current) =>
+            current && (current.id === book.id || current.slug === book.slug) ? freshBook : current
+          );
+        }
+      });
+    }
   };
 
   const handleReadChapter = (chapter: Chapter) => {
-    if (!chapter.isFree) {
+    if (!canAccessChapter(selectedBook, chapter)) {
       setShowPaywall(true);
       return;
     }
@@ -1307,7 +1470,7 @@ export default function App() {
     const nextChapter = selectedBook.chapters[currentIndex + 1];
 
     if (nextChapter) {
-      if (!nextChapter.isFree) {
+      if (!canAccessChapter(selectedBook, nextChapter)) {
         setShowPaywall(true);
       } else {
         setCurrentChapter(nextChapter);
@@ -1334,7 +1497,8 @@ export default function App() {
         view !== 'auth' &&
         view !== 'pricing' &&
         view !== 'dashboard' &&
-        view !== 'checkout-success' && (
+        view !== 'checkout-success' &&
+        view !== 'admin' && (
           <Navbar
             currentView={view}
             onNavigateHome={navigateHome}
@@ -1354,12 +1518,12 @@ export default function App() {
             exit={{ opacity: 0 }}
           >
             <Hero
-              featuredBooks={books}
+              featuredBooks={catalogBooks}
               onBookSelect={navigateToPreview}
               onStartReading={() => navigateView('public-library')}
             />
             <CuratedSection
-              books={books}
+              books={catalogBooks}
               onBookSelect={navigateToPreview}
               onViewAllClick={() => navigateView('public-library')}
             />
@@ -1369,7 +1533,7 @@ export default function App() {
               onSubscribe={() => navigateView('pricing')}
             />
             <EditorsFavoritesSection
-              books={books}
+              books={catalogBooks}
               onBookSelect={navigateToPreview}
               onAuthorClick={navigateToAuthor}
             />
@@ -1387,7 +1551,7 @@ export default function App() {
             className="w-full"
           >
             <PublicLibraryView
-              books={books}
+              books={catalogBooks}
               onBookSelect={navigateToPreview}
               onGoBack={navigateHome}
               onAuthorClick={navigateToAuthor}
@@ -1406,7 +1570,7 @@ export default function App() {
           >
             <AuthorView
               authorName={selectedAuthorName}
-              books={books}
+              books={catalogBooks}
               onBookSelect={navigateToPreview}
               onGoBack={navigateHome}
             />
@@ -1559,14 +1723,12 @@ export default function App() {
           >
             <DashboardView
               user={user}
-              books={books}
+              books={catalogBooks}
               onBookSelect={navigateToPreview}
               onAuthorClick={navigateToAuthor}
               onLogout={handleLogout}
               onSubscribe={() => {
-                setUser({ ...user, isSubscribed: true });
-                setView('checkout-success');
-                window.scrollTo(0, 0);
+                void startPaystackCheckout('subscription');
               }}
             />
           </motion.div>
@@ -1581,8 +1743,36 @@ export default function App() {
             exit={{ opacity: 0 }}
           >
             <CheckoutSuccessView
+              orderReference={checkoutReceipt?.reference}
+              downloadUrl={checkoutReceipt?.downloadUrl}
+              bookTitle={checkoutReceipt?.bookTitle}
               onGoToDashboard={() => {
+                if (!user) {
+                  setUser({ name: 'Guest Reader', email: '', isSubscribed: false, purchasedBooks: [] });
+                }
                 setView('dashboard');
+                window.scrollTo(0, 0);
+              }}
+            />
+          </motion.div>
+        )}
+
+        {view === 'admin' && (
+          <motion.div
+            key="admin"
+            className="w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <AdminDashboardView
+              initialBooks={catalogBooks}
+              onCatalogUpdated={(updated) => setCatalogBooks(updated)}
+              onExit={() => {
+                if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
+                  window.history.replaceState({}, '', '/');
+                }
+                setView('landing');
                 window.scrollTo(0, 0);
               }}
             />
@@ -1598,8 +1788,7 @@ export default function App() {
           onSubscribe={() => {
             setShowPaywall(false);
             if (user) {
-              setUser({ ...user, isSubscribed: true });
-              setView('checkout-success');
+              void startPaystackCheckout('subscription');
             } else {
               setView('pricing');
             }
@@ -1607,13 +1796,9 @@ export default function App() {
           onPurchase={() => {
             setShowPaywall(false);
             if (user) {
-              setUser({
-                ...user,
-                purchasedBooks: [...user.purchasedBooks, selectedBook.id.toString()],
-              });
-              setView('checkout-success');
+              void startPaystackCheckout('book', selectedBook);
             } else {
-              setView('pricing');
+              void startPaystackCheckout('book', selectedBook);
             }
           }}
         />

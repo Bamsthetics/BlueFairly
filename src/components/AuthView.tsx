@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Sparkles, ChevronLeft, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ArrowRight } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 
-export const AuthView = ({ onLogin, onGoBack }: { onLogin: (name: string, isSubscribed: boolean, isSignup: boolean) => void, onGoBack: () => void }) => {
+export const AuthView = ({ onLogin, onGoBack }: { onLogin: (name: string, isSubscribed: boolean, isSignup: boolean, email?: string) => void, onGoBack: () => void }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -14,7 +15,7 @@ export const AuthView = ({ onLogin, onGoBack }: { onLogin: (name: string, isSubs
     if (!email.trim()) return;
     
     // Pass !isLogin to indicate whether it is a sign-up
-    onLogin(finalName, false, !isLogin);
+    onLogin(finalName, false, !isLogin, email.trim());
   };
 
   return (
@@ -29,9 +30,8 @@ export const AuthView = ({ onLogin, onGoBack }: { onLogin: (name: string, isSubs
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
         <div className="absolute bottom-10 left-10 w-[500px] h-[500px] bg-primary-light/30 rounded-full blur-3xl translate-y-1/3" />
         
-        <div className="relative z-10 flex items-center gap-2 text-white">
-          <Sparkles className="w-8 h-8" />
-          <span className="font-serif text-3xl font-bold tracking-tight">BlueFairly</span>
+        <div className="relative z-10 flex items-center">
+          <BrandMark variant="light" className="h-14 w-auto" />
         </div>
 
         <div className="relative z-10">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, Search, LogOut, Library, Compass, Clock, Star, Crown, BookMarked, Download } from 'lucide-react';
 import { User, Book } from '../data';
+import { BrandMark } from './BrandMark';
 
 export const DashboardView = ({ user, books, onBookSelect, onLogout, onSubscribe, onAuthorClick }: { user: User, books: Book[], onBookSelect: (book: Book) => void, onLogout: () => void, onSubscribe: () => void, onAuthorClick: (name: string) => void }) => {
   const [activeTab, setActiveTab] = useState<'explore' | 'library'>('explore');
@@ -19,7 +20,7 @@ export const DashboardView = ({ user, books, onBookSelect, onLogout, onSubscribe
       {/* Sidebar */}
       <div className="md:w-64 bg-white border-r border-ink/5 md:flex flex-col md:fixed h-full z-20 w-full md:block hidden">
         <div className="h-20 flex items-center px-8 border-b border-ink/5">
-          <span className="font-serif text-2xl font-bold text-primary tracking-tight">BlueFairly</span>
+          <BrandMark className="h-12 w-auto" />
         </div>
         
         <div className="flex-1 py-8 px-6 space-y-8">

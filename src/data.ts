@@ -10,10 +10,17 @@ export type Chapter = {
   title: string;
   isFree: boolean;
   content: string;
+  chapterNumber?: number;
+  contentHtml?: string;
+  thumbnailR2Key?: string | null;
+  thumbnailUrl?: string | null;
+  iconR2Key?: string | null;
+  iconUrl?: string | null;
 };
 
 export type Book = {
   id: string;
+  slug?: string;
   title: string;
   author: string;
   genre: string;
@@ -21,7 +28,13 @@ export type Book = {
   accentText?: string;
   /** Add your book cover image path or URL here later (e.g. "/assets/covers/one-pound.jpg") */
   coverImage?: string;
+  coverR2Key?: string | null;
+  pdfR2Key?: string | null;
+  hasPdf?: boolean;
   price: number;
+  priceNgn?: number;
+  isPremium?: boolean;
+  publishedAt?: string | null;
   description: string;
   chapters: Chapter[];
   delay: number;

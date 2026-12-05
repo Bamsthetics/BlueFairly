@@ -1,8 +1,23 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { CheckCircle, Sparkles, ArrowRight } from 'lucide-react';
+import { CheckCircle, Sparkles, ArrowRight, Download } from 'lucide-react';
 
-export const CheckoutSuccessView = ({ onGoToDashboard }: { onGoToDashboard: () => void }) => {
+export const CheckoutSuccessView = ({
+  onGoToDashboard,
+  orderReference,
+  downloadUrl,
+  bookTitle,
+}: {
+  onGoToDashboard: () => void;
+  orderReference?: string | null;
+  downloadUrl?: string | null;
+  bookTitle?: string | null;
+}) => {
+  const safeDownloadUrl =
+    downloadUrl && (downloadUrl.startsWith('/api/download/') || /^https?:\/\//i.test(downloadUrl))
+      ? downloadUrl
+      : null;
+
   return (
     <motion.div 
       initial={{ opacity: 0 }}
@@ -39,15 +54,32 @@ export const CheckoutSuccessView = ({ onGoToDashboard }: { onGoToDashboard: () =
                <span className="text-ink/60">Status</span>
                <span className="text-green-600 font-medium">Paid</span>
              </div>
+             {bookTitle && (
+               <div className="flex justify-between mb-2 gap-4">
+                 <span className="text-ink/60">Item</span>
+                 <span className="text-ink font-medium truncate">{bookTitle}</span>
+               </div>
+             )}
              <div className="flex justify-between mb-2">
                <span className="text-ink/60">Order Date</span>
                <span className="text-ink font-medium">{new Date().toLocaleDateString()}</span>
              </div>
-             <div className="flex justify-between">
-               <span className="text-ink/60">Payment Method</span>
-               <span className="text-ink font-medium">•••• 4242</span>
+             <div className="flex justify-between gap-4">
+               <span className="text-ink/60">{orderReference ? 'Reference' : 'Payment Method'}</span>
+               <span className="text-ink font-medium truncate">
+                 {orderReference || '•••• 4242'}
+               </span>
              </div>
            </div>
+
+           {safeDownloadUrl && (
+             <a
+               href={safeDownloadUrl}
+               className="w-full mb-3 bg-white text-primary border border-primary/20 py-3.5 rounded-xl font-medium hover:bg-primary/5 transition-all flex items-center justify-center gap-2"
+             >
+               <Download className="w-4 h-4" /> Download Full Book (PDF)
+             </a>
+           )}
 
            <button onClick={onGoToDashboard} className="w-full bg-primary text-white py-3.5 rounded-xl font-medium hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
              Take me to my dashboard <ArrowRight className="w-4 h-4" />

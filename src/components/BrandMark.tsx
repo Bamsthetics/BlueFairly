@@ -1,12 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
+
+export const BLUEFAIRLY_LOGO_URL =
+  'https://assets.bluefairly.com/brand/Bluefairly%20logo.png';
 
 export const BrandMark: React.FC<{ variant?: 'light' | 'dark'; className?: string }> = ({
   variant = 'dark',
   className = 'w-10 h-10',
 }) => {
+  const [imgError, setImgError] = useState(false);
   const strokeColor = variant === 'light' ? '#FFFFFF' : '#1B3B96';
   const fillBg = variant === 'light' ? 'rgba(255,255,255,0.12)' : '#FFFFFF';
   const ringColor = variant === 'light' ? 'rgba(255,255,255,0.35)' : '#1B3B96';
+
+  if (!imgError) {
+    return (
+      <img
+        src={BLUEFAIRLY_LOGO_URL}
+        alt="BlueFairly"
+        referrerPolicy="no-referrer"
+        onError={() => setImgError(true)}
+        className={`${className} object-contain shrink-0`}
+      />
+    );
+  }
 
   return (
     <svg

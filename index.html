@@ -1,47 +1,88 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BlueFairly — Read Endlessly or Own Forever</title>
-    <meta name="description" content="Read endlessly with our unlimited subscription, or purchase the stories you want to keep forever." />
-    <meta property="og:title" content="BlueFairly — Read Endlessly or Own Forever" />
-    <meta property="og:description" content="Read endlessly with our unlimited subscription, or purchase the stories you want to keep forever." />
     <script>
       (function () {
         try {
           var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var desc = ownDesc;
           var proto = Object.getPrototypeOf(window);
-          var protoDesc = proto ? Object.getOwnPropertyDescriptor(proto, 'fetch') : undefined;
-          var desc = ownDesc || protoDesc;
-          if (desc && desc.get && !desc.set && (!ownDesc || ownDesc.configurable)) {
-            var customFetch = null;
-            Object.defineProperty(window, 'fetch', {
-              configurable: true,
-              enumerable: desc.enumerable !== false,
-              get: function () {
-                return customFetch || desc.get.call(window);
-              },
-              set: function (fn) {
-                customFetch = fn;
-              }
-            });
+          while (!desc && proto) {
+            desc = Object.getOwnPropertyDescriptor(proto, 'fetch');
+            proto = Object.getPrototypeOf(proto);
+          }
+
+          if (desc && (!ownDesc || ownDesc.configurable)) {
+            var hasOnlyGetter = Boolean(desc.get && !desc.set);
+            var isReadOnlyValue = !desc.get && !desc.set && desc.writable === false;
+            if (hasOnlyGetter || isReadOnlyValue) {
+              var currentFetch = desc.get ? desc.get.call(window) : desc.value;
+              Object.defineProperty(window, 'fetch', {
+                configurable: true,
+                enumerable: desc.enumerable !== false,
+                get: function () {
+                  return currentFetch;
+                },
+                set: function (fn) {
+                  if (typeof fn === 'function') {
+                    currentFetch = fn;
+                  }
+                }
+              });
+            }
           }
         } catch (e) {}
 
-        window.addEventListener('error', function (event) {
-          if (
-            event &&
-            event.filename &&
-            event.filename.indexOf('chrome-extension://') === 0 &&
-            event.message &&
-            event.message.indexOf('Cannot set property fetch') !== -1
-          ) {
-            event.preventDefault();
-          }
-        });
+        function isExtensionFetchError(message, filename, stack) {
+          var msg = String(message || '');
+          var file = String(filename || '');
+          var st = String(stack || '');
+          var mentionsFetch = msg.indexOf('Cannot set property fetch') !== -1;
+          var fromExtension =
+            file.indexOf('chrome-extension://') === 0 ||
+            st.indexOf('chrome-extension://') !== -1;
+          return mentionsFetch && fromExtension;
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            var stack = event && event.error ? event.error.stack : '';
+            if (event && isExtensionFetchError(event.message, event.filename, stack)) {
+              event.preventDefault();
+              if (typeof event.stopImmediatePropagation === 'function') {
+                event.stopImmediatePropagation();
+              }
+            }
+          },
+          true
+        );
+
+        window.addEventListener(
+          'unhandledrejection',
+          function (event) {
+            var reason = event && event.reason;
+            var msg = reason && reason.message ? reason.message : reason;
+            var stack = reason && reason.stack ? reason.stack : '';
+            if (isExtensionFetchError(msg, '', stack)) {
+              event.preventDefault();
+              if (typeof event.stopImmediatePropagation === 'function') {
+                event.stopImmediatePropagation();
+              }
+            }
+          },
+          true
+        );
       })();
     </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="https://assets.bluefairly.com/brand/Bluefairly%20logo.png" />
+    <link rel="apple-touch-icon" href="https://assets.bluefairly.com/brand/Bluefairly%20logo.png" />
+    <title>BlueFairly — Read Endlessly or Own Forever</title>
+    <meta name="description" content="Read endlessly with our unlimited subscription, or purchase the stories you want to keep forever." />
+    <meta property="og:title" content="BlueFairly — Read Endlessly or Own Forever" />
+    <meta property="og:description" content="Read endlessly with our unlimited subscription, or purchase the stories you want to keep forever." />
   </head>
   <body>
     <div id="root"></div>
