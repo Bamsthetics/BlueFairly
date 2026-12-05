@@ -1,0 +1,1623 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  BookOpen,
+  Star,
+  ArrowRight,
+  Menu,
+  ChevronLeft,
+  Lock,
+  Download,
+  CheckCircle2,
+  X,
+  User as UserIcon,
+  Check,
+  Crown,
+} from 'lucide-react';
+import { books, Book, Chapter, User } from './data';
+import { BookCover } from './components/BookCover';
+import { BrandMark } from './components/BrandMark';
+import { AuthView } from './components/AuthView';
+import { DashboardView } from './components/DashboardView';
+import { PricingView } from './components/PricingView';
+import { CheckoutSuccessView } from './components/CheckoutSuccessView';
+import { PublicLibraryView } from './components/PublicLibraryView';
+import { AboutView } from './components/AboutView';
+import { ContactView } from './components/ContactView';
+import { AuthorView } from './components/AuthorView';
+import { PrivacyView } from './components/PrivacyView';
+import { TermsView } from './components/TermsView';
+import { RefundView } from './components/RefundView';
+
+/**
+ * Optional backdrop image path for the "Letters From Our Library's Ravens" banner.
+ * Add your local asset path or URL here later (e.g. "/assets/raven-letters-bg.jpg").
+ */
+const RAVEN_BANNER_IMAGE = '';
+
+type ViewState =
+  | 'landing'
+  | 'preview'
+  | 'reading'
+  | 'auth'
+  | 'dashboard'
+  | 'pricing'
+  | 'checkout-success'
+  | 'public-library'
+  | 'about'
+  | 'contact'
+  | 'author'
+  | 'privacy'
+  | 'terms'
+  | 'refund';
+
+const Navbar = ({
+  currentView,
+  onNavigateHome,
+  onNavigateView,
+  onLoginClick,
+  onLibraryClick,
+  user,
+}: {
+  currentView: ViewState;
+  onNavigateHome: () => void;
+  onNavigateView: (view: ViewState) => void;
+  onLoginClick: () => void;
+  onLibraryClick: () => void;
+  user: User | null;
+}) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const scrollToSection = (id: string) => {
+    setIsMenuOpen(false);
+    if (currentView !== 'landing') {
+      onNavigateView('landing');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 180);
+    } else {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  return (
+    <header className="sticky top-0 w-full z-50 bg-[#F7FAFE]/90 backdrop-blur-md border-b border-slate-200/70">
+      <div className="max-w-7xl mx-auto px-10 md:px-16 h-16 md:h-20 flex items-center justify-between gap-8">
+        {/* Zone 1: Brand Title */}
+        <button
+          onClick={onNavigateHome}
+          className="flex items-center gap-2.5 cursor-pointer bg-transparent border-none p-0 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+        >
+          <BrandMark className="w-9 h-9" />
+          <span className="font-serif text-xl font-bold text-primary tracking-tight whitespace-nowrap shrink-0">
+            BlueFairly
+          </span>
+        </button>
+
+        {/* Zone 2: 5 concise single-line nav links */}
+        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-ink/75">
+          <button
+            onClick={() => {
+              setIsMenuOpen(false);
+              onNavigateView('public-library');
+            }}
+            className={`hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'public-library' ? 'text-primary font-semibold' : ''
+            }`}
+          >
+            Library
+          </button>
+          <button
+            onClick={() => scrollToSection('pricing')}
+            className="hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0"
+          >
+            Pricing
+          </button>
+          <button
+            onClick={() => {
+              setIsMenuOpen(false);
+              onNavigateView('about');
+            }}
+            className={`hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'about' ? 'text-primary font-semibold' : ''
+            }`}
+          >
+            About
+          </button>
+          <button
+            onClick={() => {
+              setIsMenuOpen(false);
+              onNavigateView('contact');
+            }}
+            className={`hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'contact' ? 'text-primary font-semibold' : ''
+            }`}
+          >
+            Contact
+          </button>
+          <button
+            onClick={() => scrollToSection('raven-letters')}
+            className="hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0"
+          >
+            Raven Letters
+          </button>
+        </nav>
+
+        {/* Zone 3: 1 primary action */}
+        <div className="hidden md:flex items-center shrink-0">
+          {user ? (
+            <button
+              onClick={onLibraryClick}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0"
+            >
+              <span className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary font-serif font-bold text-xs">
+                {user.name.charAt(0).toUpperCase()}
+              </span>
+              <span>My Library</span>
+            </button>
+          ) : (
+            <button
+              onClick={onLoginClick}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold text-ink hover:text-primary hover:bg-primary/5 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0"
+            >
+              <UserIcon className="w-4 h-4 text-ink/70" />
+              <span>Log in</span>
+            </button>
+          )}
+        </div>
+
+        {/* Mobile menu toggle */}
+        <button
+          aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="md:hidden text-ink hover:bg-ink/5 p-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+        >
+          {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </div>
+
+      {/* Mobile Menu Drawer */}
+      <AnimatePresence>
+        {isMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="md:hidden bg-white border-b border-slate-200 overflow-hidden"
+          >
+            <div className="px-10 py-5 flex flex-col gap-3 text-sm font-medium text-ink/80">
+              <button
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  onNavigateView('public-library');
+                }}
+                className="text-left py-2.5 border-b border-slate-100 hover:text-primary transition-colors cursor-pointer"
+              >
+                Library
+              </button>
+              <button
+                onClick={() => scrollToSection('pricing')}
+                className="text-left py-2.5 border-b border-slate-100 hover:text-primary transition-colors cursor-pointer"
+              >
+                Pricing
+              </button>
+              <button
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  onNavigateView('about');
+                }}
+                className="text-left py-2.5 border-b border-slate-100 hover:text-primary transition-colors cursor-pointer"
+              >
+                About
+              </button>
+              <button
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  onNavigateView('contact');
+                }}
+                className="text-left py-2.5 border-b border-slate-100 hover:text-primary transition-colors cursor-pointer"
+              >
+                Contact
+              </button>
+              <button
+                onClick={() => scrollToSection('raven-letters')}
+                className="text-left py-2.5 border-b border-slate-100 hover:text-primary transition-colors cursor-pointer"
+              >
+                Raven Letters
+              </button>
+
+              <div className="pt-2">
+                {user ? (
+                  <button
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      onLibraryClick();
+                    }}
+                    className="w-full py-3 rounded-full font-semibold text-white bg-primary hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    My Library ({user.name})
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      onLoginClick();
+                    }}
+                    className="w-full py-3 rounded-full font-semibold text-white bg-primary hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+};
+
+const Hero = ({
+  featuredBooks,
+  onBookSelect,
+  onStartReading,
+}: {
+  featuredBooks: Book[];
+  onBookSelect: (book: Book) => void;
+  onStartReading: () => void;
+}) => {
+  const leftBook = featuredBooks[0];
+  const centerBook = featuredBooks[3] || featuredBooks[1];
+  const rightBook = featuredBooks[1];
+
+  return (
+    <section className="relative bg-[#EFF4FB] pattern-dots pt-14 pb-20 lg:pt-20 lg:pb-28 overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg-whimsical/40 to-bg-whimsical pointer-events-none" />
+      {/* Subtle botanical starburst accents matching the video backdrop */}
+      <svg
+        className="pointer-events-none hidden md:block absolute top-14 left-[44%] w-10 h-10 text-sky-300/60"
+        viewBox="0 0 40 40"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M20 2 L22 14 L34 8 L25 18 L38 20 L25 22 L34 32 L22 26 L20 38 L18 26 L6 32 L15 22 L2 20 L15 18 L6 8 L18 14 Z" />
+      </svg>
+      <svg
+        className="pointer-events-none hidden md:block absolute bottom-12 left-[38%] w-12 h-12 text-fuchsia-300/45"
+        viewBox="0 0 40 40"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M20 2 L22 14 L34 8 L25 18 L38 20 L25 22 L34 32 L22 26 L20 38 L18 26 L6 32 L15 22 L2 20 L15 18 L6 8 L18 14 Z" />
+      </svg>
+      <svg
+        className="pointer-events-none hidden lg:block absolute top-10 right-16 w-12 h-12 text-amber-300/55"
+        viewBox="0 0 40 40"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M20 2 L22 14 L34 8 L25 18 L38 20 L25 22 L34 32 L22 26 L20 38 L18 26 L6 32 L15 22 L2 20 L15 18 L6 8 L18 14 Z" />
+      </svg>
+
+      <div className="max-w-7xl mx-auto px-10 md:px-16 relative z-10 grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+        {/* Left copy */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="lg:col-span-6 text-center lg:text-left"
+        >
+          <div className="inline-flex items-center gap-2 text-primary/85 text-sm font-medium mb-6">
+            <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Lose yourself in a new world everyday</span>
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-serif font-bold text-ink leading-[1.12] tracking-tight mb-6 text-balance max-w-xl mx-auto lg:mx-0">
+            You&apos;re only one{' '}
+            <span className="italic font-normal text-primary">book</span> away
+            from a good mood.
+          </h1>
+
+          <p className="text-base sm:text-lg text-ink/70 leading-relaxed mb-9 max-w-lg mx-auto lg:mx-0">
+            Read endlessly with our unlimited subscription, or purchase the
+            stories you want to keep forever. The choice is yours, the magic is
+            everywhere.
+          </p>
+
+          <div className="flex justify-center lg:justify-start">
+            <button
+              onClick={onStartReading}
+              className="bg-primary text-white px-7 py-3.5 rounded-full text-sm font-semibold hover:bg-[#152E78] transition-all duration-200 shadow-lg shadow-primary/20 hover:-translate-y-0.5 inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Start Reading</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </motion.div>
+
+        {/* Right staggered 3-book showcase */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          className="lg:col-span-6 flex items-center justify-center"
+        >
+          <div className="relative w-full max-w-[540px] h-[360px] sm:h-[430px]">
+            {/* Left tilted book */}
+            {leftBook && (
+              <button
+                type="button"
+                onClick={() => onBookSelect(leftBook)}
+                aria-label={`Preview ${leftBook.title}`}
+                className="group absolute left-2 sm:left-4 bottom-2 sm:bottom-4 w-36 sm:w-44 aspect-[3/4] -rotate-6 z-20 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-[1.02]"
+              >
+                <BookCover book={leftBook} size="sm" className="w-full h-full rounded-md" />
+              </button>
+            )}
+
+            {/* Center tall featured book */}
+            {centerBook && (
+              <button
+                type="button"
+                onClick={() => onBookSelect(centerBook)}
+                aria-label={`Preview ${centerBook.title}`}
+                className="group absolute left-1/2 top-2 -translate-x-1/2 w-48 sm:w-60 aspect-[3/4] z-10 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-[1.02]"
+              >
+                <BookCover book={centerBook} size="md" className="w-full h-full rounded-md" />
+              </button>
+            )}
+
+            {/* Right tilted book */}
+            {rightBook && (
+              <button
+                type="button"
+                onClick={() => onBookSelect(rightBook)}
+                aria-label={`Preview ${rightBook.title}`}
+                className="group absolute right-2 sm:right-4 top-12 sm:top-14 w-36 sm:w-44 aspect-[3/4] rotate-6 z-20 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-[1.02]"
+              >
+                <BookCover book={rightBook} size="sm" className="w-full h-full rounded-md" />
+              </button>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
+const CuratedSection = ({
+  books,
+  onBookSelect,
+  onViewAllClick,
+}: {
+  books: Book[];
+  onBookSelect: (book: Book) => void;
+  onViewAllClick: () => void;
+}) => (
+  <section id="curated" className="py-20 lg:py-24 bg-white">
+    <div className="max-w-7xl mx-auto px-10 md:px-16">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
+        <div>
+          <h2 className="text-3xl lg:text-4xl font-serif font-bold text-ink mb-2">
+            Curated for you
+          </h2>
+          <p className="text-ink/65 text-base">
+            Lose yourself in this week&apos;s most enchanting tales.
+          </p>
+        </div>
+        <button
+          onClick={onViewAllClick}
+          className="text-sm font-semibold text-ink hover:text-primary transition-colors inline-flex items-center gap-1.5 cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 self-start sm:self-auto"
+        >
+          <span>View All Library</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        {books.map((book) => (
+          <button
+            key={book.id}
+            type="button"
+            onClick={() => onBookSelect(book)}
+            className="group text-left cursor-pointer bg-transparent border-none p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+          >
+            <div className="transition-transform duration-200 group-hover:-translate-y-1.5">
+              <BookCover
+                book={book}
+                className="aspect-[3/4] w-full rounded-lg"
+              />
+            </div>
+            <h3 className="font-serif font-medium text-base lg:text-lg text-ink mt-4 leading-snug group-hover:text-primary transition-colors">
+              {book.title}
+            </h3>
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+const TestimonialsSection = () => (
+  <section className="py-20 lg:py-24 bg-[#193B8F] text-white">
+    <div className="max-w-7xl mx-auto px-10 md:px-16">
+      <h2 className="text-3xl lg:text-4xl font-serif font-bold text-center mb-12 text-balance">
+        What Our Readers Have To Say
+      </h2>
+
+      <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+        {[
+          {
+            quote:
+              'Bluefairly feels less like an app and more like a cozy corner bookstore. The curations are always wonderfully magical.',
+            name: 'Linda K.',
+            role: 'Fantasy Lover',
+          },
+          {
+            quote:
+              "I have tried almost every reading platform out there, and the stories here are just outstanding. I can't ever forget my first read The Hangman and The Queen. It genuinely feels like a cozy library built here.",
+            name: 'Chloe M.',
+            role: 'Fiction Enthusiast',
+          },
+        ].map((item, idx) => (
+          <div
+            key={idx}
+            className="bg-[#2D4EA3]/85 border border-white/15 rounded-2xl p-8 lg:p-10 flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex gap-1 text-amber-400 mb-6" aria-label="5 out of 5 stars">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star key={star} className="w-4 h-4 fill-current" />
+                ))}
+              </div>
+              <p className="font-serif italic text-base lg:text-lg leading-relaxed text-white/95 mb-8">
+                &ldquo;{item.quote}&rdquo;
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-white">{item.name}</p>
+              <p className="text-white/70 text-xs mt-1">{item.role}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+const ChooseJourneySection = ({
+  onContinueFree,
+  onSubscribe,
+}: {
+  onContinueFree: () => void;
+  onSubscribe: () => void;
+}) => (
+  <section id="pricing" className="py-20 lg:py-24 bg-[#EFF4FB]">
+    <div className="max-w-7xl mx-auto px-10 md:px-16">
+      <div className="text-center mb-14">
+        <h2 className="text-3xl lg:text-4xl font-serif font-bold text-ink mb-3 text-balance">
+          Choose your journey
+        </h2>
+        <p className="text-ink/70 text-base max-w-xl mx-auto leading-relaxed">
+          Unlock all the books in BlueFairly library with our BlueFairly Stars
+          subscription, or continue to pay as you go. We add new stories monthly.
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto items-stretch">
+        {/* Free Tier */}
+        <div className="bg-white rounded-3xl p-8 lg:p-10 border border-slate-200/90 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 className="text-xl lg:text-2xl font-serif font-bold text-ink mb-3">
+              BlueFairly Fairies
+            </h3>
+            <div className="flex items-baseline gap-1 mb-3 tabular-nums">
+              <span className="text-4xl lg:text-5xl font-serif font-bold text-ink">$0</span>
+              <span className="text-sm text-ink/60 font-medium">/month</span>
+            </div>
+            <p className="text-sm text-ink/65 mb-8 leading-relaxed">
+              Pay only for the stories you want to keep forever.
+            </p>
+
+            <ul className="space-y-3.5 mb-10">
+              {[
+                'Read first chapters free',
+                'Pay per book for lifetime access',
+                'Download purchased books',
+              ].map((feature) => (
+                <li key={feature} className="flex items-center gap-3 text-sm text-ink/80">
+                  <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-ink/60" />
+                  </span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <button
+            onClick={onContinueFree}
+            className="w-full py-3.5 px-6 rounded-full text-sm font-semibold text-ink bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Continue for free
+          </button>
+        </div>
+
+        {/* Paid Subscription Tier */}
+        <div className="bg-[#1B3B96] text-white rounded-3xl p-8 lg:p-10 shadow-xl relative overflow-hidden flex flex-col justify-between">
+          <div className="absolute top-0 right-0 bg-white text-primary text-[11px] font-bold uppercase tracking-wider px-4 py-1.5 rounded-bl-2xl">
+            Most Popular
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2.5 mb-3">
+              <Crown className="w-5 h-5 text-amber-300 shrink-0" aria-hidden="true" />
+              <h3 className="text-xl lg:text-2xl font-serif font-bold text-white">
+                BlueFairly Stars
+              </h3>
+            </div>
+            <div className="flex items-baseline gap-1 mb-3 tabular-nums">
+              <span className="text-4xl lg:text-5xl font-serif font-bold text-white">$9</span>
+              <span className="text-sm text-white/75 font-medium">/month</span>
+            </div>
+            <p className="text-sm text-white/85 mb-8 leading-relaxed">
+              Read as much as you want whenever you want.
+            </p>
+
+            <ul className="space-y-3.5 mb-10">
+              {[
+                'Unlimited access to the entire library',
+                'Early access to all new book releases',
+                'Cancel anytime',
+              ].map((feature) => (
+                <li key={feature} className="flex items-center gap-3 text-sm text-white/95">
+                  <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 text-white" />
+                  </span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <button
+            onClick={onSubscribe}
+            className="w-full py-3.5 px-6 rounded-full text-sm font-semibold text-primary bg-white hover:bg-white/95 transition-colors cursor-pointer shadow-md whitespace-nowrap"
+          >
+            Subscribe
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+const EditorsFavoritesSection = ({
+  books,
+  onBookSelect,
+  onAuthorClick,
+}: {
+  books: Book[];
+  onBookSelect: (book: Book) => void;
+  onAuthorClick: (name: string) => void;
+}) => (
+  <section className="py-20 lg:py-24 bg-white">
+    <div className="max-w-7xl mx-auto px-10 md:px-16">
+      <div className="text-center mb-12">
+        <h2 className="text-3xl lg:text-4xl font-serif font-bold text-primary mb-2">
+          Some Editor&apos;s Favorites
+        </h2>
+        <p className="text-ink/65 text-base">
+          Lose yourself in this week&apos;s most enchanting tales.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        {books.map((book) => (
+          <div key={book.id} className="group">
+            <button
+              type="button"
+              onClick={() => onBookSelect(book)}
+              className="w-full text-left cursor-pointer bg-transparent border-none p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+            >
+              <div className="transition-transform duration-200 group-hover:-translate-y-1.5">
+                <BookCover
+                  book={book}
+                  className="aspect-[3/4] w-full rounded-lg"
+                />
+              </div>
+              <h3 className="font-serif font-medium text-base lg:text-lg text-ink mt-4 leading-snug group-hover:text-primary transition-colors">
+                {book.title}
+              </h3>
+            </button>
+            <button
+              type="button"
+              onClick={() => onAuthorClick(book.author)}
+              className="text-sm text-primary hover:underline mt-1 cursor-pointer bg-transparent border-none p-0"
+            >
+              {book.author}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+const RavenLettersSection = ({
+  onPrivacyClick,
+}: {
+  onPrivacyClick: () => void;
+}) => {
+  const [email, setEmail] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubmitted(true);
+    setEmail('');
+  };
+
+  return (
+    <section id="raven-letters" className="bg-white pb-20 lg:pb-24 px-10 md:px-16">
+      <div className="max-w-5xl mx-auto rounded-2xl overflow-hidden relative bg-gradient-to-br from-[#0D1E4A] via-[#1B357A] to-[#112250] px-6 py-14 sm:px-14 lg:py-16 text-center text-white shadow-xl">
+        {RAVEN_BANNER_IMAGE && (
+          <>
+            <img
+              src={RAVEN_BANNER_IMAGE}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/55 to-slate-950/55" />
+          </>
+        )}
+
+        {/* Subtle atmospheric starry accents when background image is not yet added */}
+        {!RAVEN_BANNER_IMAGE && (
+          <div className="pointer-events-none absolute inset-0 opacity-25" aria-hidden="true">
+            <div className="absolute -top-24 -left-16 w-72 h-72 rounded-full bg-sky-400/30 blur-3xl" />
+            <div className="absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-indigo-400/25 blur-3xl" />
+          </div>
+        )}
+
+        <div className="relative z-10 max-w-xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold mb-3 text-balance">
+            Letters From Our Library&apos;s Ravens
+          </h2>
+          <p className="text-sm sm:text-base text-white/85 mb-8 leading-relaxed">
+            Fresh stories, Author Secrets, Exclusive Lore, and Reading Updates
+            delivered straight to your inbox!
+          </p>
+
+          {submitted ? (
+            <div className="bg-white/15 border border-white/25 rounded-xl px-6 py-5 text-white">
+              <div className="flex items-center justify-center gap-2 font-semibold mb-1">
+                <CheckCircle2 className="w-5 h-5 text-emerald-300" />
+                <span>You&apos;re in the Inner Circle!</span>
+              </div>
+              <p className="text-xs text-white/80">
+                Keep an eye on your inbox for our next raven dispatch.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <label htmlFor="raven-email" className="sr-only">
+                Email Address
+              </label>
+              <input
+                id="raven-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email Address *"
+                required
+                className="w-full bg-white text-ink placeholder:text-ink/45 rounded-lg px-4 py-3.5 text-sm outline-none focus:ring-2 focus:ring-sky-300 shadow-sm"
+              />
+              <button
+                type="submit"
+                className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm py-3.5 px-6 rounded-lg transition-colors cursor-pointer shadow-md"
+              >
+                Join the Inner Circle of Readers!
+              </button>
+            </form>
+          )}
+
+          <p className="text-xs text-white/75 mt-4">
+            We don&apos;t spam! Read our{' '}
+            <button
+              type="button"
+              onClick={onPrivacyClick}
+              className="underline text-sky-200 hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              privacy policy
+            </button>{' '}
+            for more info.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const Footer = ({
+  onNavigate,
+}: {
+  onNavigate: (view: ViewState) => void;
+}) => (
+  <footer className="bg-[#102660] text-white/80">
+    <div className="max-w-7xl mx-auto px-10 md:px-16 py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
+      {/* Brand */}
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate('landing');
+            window.scrollTo(0, 0);
+          }}
+          className="flex items-center gap-3 mb-5 cursor-pointer bg-transparent border-none p-0 text-left"
+        >
+          <BrandMark variant="light" className="w-10 h-10" />
+          <span className="font-serif text-xl font-bold text-white tracking-tight">
+            BlueFairly
+          </span>
+        </button>
+        <p className="text-sm text-white/75 leading-relaxed max-w-xs">
+          Get lost in a world of suspense filled romance books.
+        </p>
+      </div>
+
+      {/* Library */}
+      <div>
+        <h4 className="text-white font-serif font-bold text-base mb-4">
+          Library
+        </h4>
+        <ul className="space-y-2.5 text-sm">
+          {['Dark Romance', 'Historical', 'Assassin Fiction', 'Emotional'].map(
+            (genre) => (
+              <li key={genre}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onNavigate('public-library');
+                    window.scrollTo(0, 0);
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+                >
+                  {genre}
+                </button>
+              </li>
+            )
+          )}
+          <li className="pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('public-library');
+                window.scrollTo(0, 0);
+              }}
+              className="font-semibold text-white hover:text-sky-200 transition-colors inline-flex items-center gap-1 cursor-pointer bg-transparent border-none p-0"
+            >
+              <span>View All Genres</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      {/* Company */}
+      <div>
+        <h4 className="text-white font-serif font-bold text-base mb-4">
+          Company
+        </h4>
+        <ul className="space-y-2.5 text-sm">
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('about');
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              About
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('auth');
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              Log In
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('pricing');
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              Pricing
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('privacy');
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              Privacy Policy
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('terms');
+                window.scrollTo(0, 0);
+              }}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              Terms Of Service
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      {/* Connect */}
+      <div>
+        <h4 className="text-white font-serif font-bold text-base mb-4">
+          Connect with us
+        </h4>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {[
+            { label: 'Instagram', short: 'IG' },
+            { label: 'TikTok', short: 'TT' },
+            { label: 'Pinterest', short: 'PI' },
+            { label: 'X', short: 'X' },
+            { label: 'YouTube', short: 'YT' },
+          ].map((social) => (
+            <button
+              key={social.label}
+              type="button"
+              aria-label={`BlueFairly on ${social.label}`}
+              onClick={() => {
+                onNavigate('contact');
+                window.scrollTo(0, 0);
+              }}
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer border border-white/10"
+            >
+              {social.short}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div className="border-t border-white/10">
+      <div className="max-w-7xl mx-auto px-10 md:px-16 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/60">
+        <p>Copyright &copy; 2026 BlueFairly | Powered by BlueFairly</p>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate('refund');
+            window.scrollTo(0, 0);
+          }}
+          className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+        >
+          Refund and Returns Policy
+        </button>
+      </div>
+    </div>
+  </footer>
+);
+
+const BookPreview = ({
+  book,
+  onReadChapter,
+  onGoBack,
+  onPurchase,
+  onAuthorClick,
+}: {
+  book: Book;
+  onReadChapter: (c: Chapter) => void;
+  onGoBack: () => void;
+  onPurchase: () => void;
+  onAuthorClick: (name: string) => void;
+}) => (
+  <motion.div
+    initial={{ opacity: 0, y: 16 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -16 }}
+    className="pt-12 pb-24 max-w-6xl mx-auto px-10 md:px-16"
+  >
+    <button
+      onClick={onGoBack}
+      className="flex items-center gap-2 text-ink/60 hover:text-primary mb-10 transition-colors font-medium cursor-pointer"
+    >
+      <ChevronLeft className="w-4 h-4" /> Back to library
+    </button>
+
+    <div className="flex flex-col md:flex-row gap-12 items-start">
+      <div className="w-full max-w-xs mx-auto md:mx-0 md:w-1/3">
+        <BookCover book={book} size="lg" className="aspect-[3/4] w-full rounded-r-2xl" />
+      </div>
+
+      <div className="w-full md:w-2/3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
+          {book.genre}
+        </p>
+        <h1 className="text-4xl lg:text-5xl font-serif font-bold text-ink mb-4">
+          {book.title}
+        </h1>
+        <p className="text-xl text-ink/60 mb-8 font-serif italic">
+          by{' '}
+          <button
+            onClick={() => onAuthorClick(book.author)}
+            className="hover:text-primary transition-colors font-medium border-b border-primary/30 pb-0.5 cursor-pointer"
+          >
+            {book.author}
+          </button>
+        </p>
+        <p className="text-lg text-ink/80 leading-relaxed mb-10">{book.description}</p>
+
+        <div className="flex flex-col sm:flex-row gap-4 mb-14 border-b border-ink/10 pb-12">
+          <button
+            onClick={() => onReadChapter(book.chapters[0])}
+            className="bg-primary text-white px-8 py-3.5 rounded-full font-medium hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:-translate-y-0.5 cursor-pointer"
+          >
+            <BookOpen className="w-5 h-5" /> Start Reading
+          </button>
+          <button
+            onClick={onPurchase}
+            className="bg-white text-ink border border-ink/10 px-8 py-3.5 rounded-full font-medium hover:bg-ink/5 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          >
+            <Download className="w-5 h-5 text-ink/60" /> Purchase Book (${book.price})
+          </button>
+        </div>
+
+        <div>
+          <h3 className="text-2xl font-serif font-bold text-ink mb-6 flex items-center justify-between">
+            <span>Table of Contents</span>
+            <span className="text-sm font-sans font-normal text-ink/50 tabular-nums">
+              {book.chapters.length} Chapters
+            </span>
+          </h3>
+          <div className="space-y-3">
+            {book.chapters.map((chapter) => (
+              <button
+                key={chapter.id}
+                onClick={() => onReadChapter(chapter)}
+                className="w-full text-left bg-white border border-ink/5 p-5 rounded-xl flex items-center justify-between hover:border-primary/30 transition-all hover:shadow-md group cursor-pointer"
+              >
+                <div>
+                  <h4 className="font-medium text-ink group-hover:text-primary transition-colors">
+                    {chapter.title}
+                  </h4>
+                </div>
+                <div className="shrink-0 ml-4">
+                  {chapter.isFree ? (
+                    <span className="text-xs font-semibold text-emerald-700">
+                      Free Preview
+                    </span>
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-ink/5 flex items-center justify-center text-ink/40 group-hover:text-primary group-hover:bg-primary/10 transition-colors">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </motion.div>
+);
+
+const Reader = ({
+  book,
+  chapter,
+  onNextChapter,
+  onPrevChapter,
+  onGoBack,
+}: {
+  book: Book;
+  chapter: Chapter;
+  onNextChapter: () => void;
+  onPrevChapter: () => void;
+  onGoBack: () => void;
+}) => (
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    className="min-h-screen bg-[#FCFBF8] text-[#2C2C2C] selection:bg-primary/20"
+  >
+    <div className="fixed top-0 w-full bg-[#FCFBF8]/95 backdrop-blur-sm border-b border-ink/5 z-40 transition-all duration-300">
+      <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button
+          onClick={onGoBack}
+          className="flex items-center gap-2 text-ink/60 hover:text-primary transition-colors text-sm font-medium cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" /> Exit
+        </button>
+        <div className="text-center truncate px-4">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-0.5">
+            {book.title}
+          </div>
+          <div className="text-sm font-medium text-ink/80 truncate">{chapter.title}</div>
+        </div>
+        <div className="w-16" />
+      </div>
+    </div>
+
+    <div className="pt-32 pb-32 max-w-2xl mx-auto px-6">
+      <h2 className="text-3xl font-serif font-bold text-ink mb-12 text-center">
+        {chapter.title}
+      </h2>
+      <div className="font-serif text-xl leading-relaxed text-ink/90 space-y-8">
+        {chapter.content.split('\n\n').map((p, i) => (
+          <p
+            key={i}
+            className="first-letter:text-5xl first-letter:font-bold first-letter:text-primary first-letter:mr-1 first-letter:float-left first-letter:leading-none"
+          >
+            {p}
+          </p>
+        ))}
+      </div>
+
+      <div className="mt-24 pt-8 border-t border-ink/10 flex items-center justify-between">
+        <button
+          onClick={onPrevChapter}
+          className="text-ink/60 hover:text-primary font-medium px-4 py-2 flex items-center gap-2 transition-colors disabled:opacity-30 disabled:hover:text-ink/60 cursor-pointer"
+          disabled={chapter.id === 1}
+        >
+          <ChevronLeft className="w-4 h-4" /> Previous
+        </button>
+        <button
+          onClick={onNextChapter}
+          className="bg-primary text-white border border-primary px-6 py-2.5 rounded-full font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md hover:-translate-y-0.5 cursor-pointer"
+        >
+          Next Chapter <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  </motion.div>
+);
+
+const PaywallModal = ({
+  isOpen,
+  onClose,
+  book,
+  onSubscribe,
+  onPurchase,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  book: Book | null;
+  onSubscribe: () => void;
+  onPurchase: () => void;
+}) => {
+  if (!isOpen || !book) return null;
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
+          onClick={onClose}
+        />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 10 }}
+          className="bg-white rounded-[2rem] shadow-2xl max-w-3xl w-full relative z-10 overflow-hidden"
+        >
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-6 right-6 p-2 text-ink/40 hover:text-ink hover:bg-ink/5 rounded-full transition-colors z-20 cursor-pointer"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          <div className="grid md:grid-cols-5 h-full">
+            <div className="hidden md:flex col-span-2 bg-[#EFF4FB] p-8 flex-col justify-center items-center text-center">
+              <div className="w-36 mb-6">
+                <BookCover book={book} size="sm" className="aspect-[3/4] w-full rounded-md" />
+              </div>
+              <h3 className="font-serif font-bold text-xl text-ink mb-1">Continue reading</h3>
+              <p className="text-sm text-ink/70">&ldquo;{book.title}&rdquo;</p>
+            </div>
+
+            <div className="col-span-3 p-8 md:p-10 text-center relative">
+              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-5 text-primary">
+                <Lock className="w-7 h-7" />
+              </div>
+              <h2 className="text-3xl font-serif font-bold text-ink mb-2">
+                Unlock the Story
+              </h2>
+              <p className="text-ink/60 mb-8 max-w-sm mx-auto text-sm">
+                You&apos;ve reached the end of the free preview. Choose how you want
+                to continue your journey.
+              </p>
+
+              <div className="space-y-4">
+                <div className="border-2 border-primary bg-primary/5 rounded-2xl p-5 text-left relative overflow-hidden">
+                  <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-bl-lg">
+                    Most Popular
+                  </div>
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-serif font-bold text-lg">BlueFairly Stars</h3>
+                    <div className="text-right tabular-nums">
+                      <span className="text-2xl font-bold text-primary">$9</span>
+                      <span className="text-xs text-ink/60">/month</span>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 mb-5">
+                    <li className="flex items-center gap-2 text-sm text-ink/80">
+                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />{' '}
+                      Unlimited access to the entire library
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-ink/80">
+                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />{' '}
+                      Early access to all new book releases
+                    </li>
+                  </ul>
+                  <button
+                    onClick={onSubscribe}
+                    className="w-full bg-primary text-white py-3 rounded-xl font-medium hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    Subscribe
+                  </button>
+                </div>
+
+                <div className="border border-ink/10 bg-white rounded-2xl p-5 text-left">
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="font-serif font-bold text-lg">
+                      Buy Once, Keep Forever
+                    </h3>
+                    <div className="text-right tabular-nums">
+                      <span className="text-2xl font-bold text-ink">${book.price}</span>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 mb-5">
+                    <li className="flex items-center gap-2 text-sm text-ink/70">
+                      <CheckCircle2 className="w-4 h-4 text-ink/30 shrink-0" />{' '}
+                      Lifetime access to this book
+                    </li>
+                    <li className="flex items-center gap-2 text-sm text-ink/70">
+                      <CheckCircle2 className="w-4 h-4 text-ink/30 shrink-0" />{' '}
+                      Download purchased book
+                    </li>
+                  </ul>
+                  <button
+                    onClick={onPurchase}
+                    className="w-full bg-bg-whimsical text-ink py-3 rounded-xl font-medium hover:bg-ink/5 transition-colors border border-ink/10 cursor-pointer"
+                  >
+                    Purchase Book
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+};
+
+export default function App() {
+  const [view, setView] = useState<ViewState>('landing');
+  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
+  const [showPaywall, setShowPaywall] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [selectedAuthorName, setSelectedAuthorName] = useState<string | null>(null);
+
+  const navigateToAuthor = (authorName: string) => {
+    setSelectedAuthorName(authorName);
+    setView('author');
+    window.scrollTo(0, 0);
+  };
+
+  const navigateHome = () => {
+    setView(user ? 'dashboard' : 'landing');
+    setSelectedBook(null);
+    setCurrentChapter(null);
+    window.scrollTo(0, 0);
+  };
+
+  const navigateView = (next: ViewState) => {
+    setView(next);
+    window.scrollTo(0, 0);
+  };
+
+  const handleLogin = (name: string, isSubscribed: boolean, isSignup: boolean) => {
+    setUser({ name, email: '', isSubscribed, purchasedBooks: [] });
+    if (isSignup) {
+      setView('pricing');
+    } else {
+      setView('dashboard');
+    }
+    window.scrollTo(0, 0);
+  };
+
+  const handleSubscribe = () => {
+    if (user) {
+      setUser({ ...user, isSubscribed: true });
+    } else {
+      setUser({ name: 'Guest Reader', email: '', isSubscribed: true, purchasedBooks: [] });
+    }
+    setView('checkout-success');
+    window.scrollTo(0, 0);
+  };
+
+  const handleSkipPricing = () => {
+    if (!user) {
+      setUser({ name: 'Guest Reader', email: '', isSubscribed: false, purchasedBooks: [] });
+    }
+    setView('dashboard');
+    window.scrollTo(0, 0);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setView('landing');
+    window.scrollTo(0, 0);
+  };
+
+  const navigateToPreview = (book: Book) => {
+    setSelectedBook(book);
+    setView('preview');
+    window.scrollTo(0, 0);
+  };
+
+  const handleReadChapter = (chapter: Chapter) => {
+    if (!chapter.isFree) {
+      setShowPaywall(true);
+      return;
+    }
+    setCurrentChapter(chapter);
+    setView('reading');
+    window.scrollTo(0, 0);
+  };
+
+  const handleNextChapter = () => {
+    if (!selectedBook || !currentChapter) return;
+    const currentIndex = selectedBook.chapters.findIndex((c) => c.id === currentChapter.id);
+    const nextChapter = selectedBook.chapters[currentIndex + 1];
+
+    if (nextChapter) {
+      if (!nextChapter.isFree) {
+        setShowPaywall(true);
+      } else {
+        setCurrentChapter(nextChapter);
+        window.scrollTo(0, 0);
+      }
+    } else {
+      setView('preview');
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const handlePrevChapter = () => {
+    if (!selectedBook || !currentChapter) return;
+    const currentIndex = selectedBook.chapters.findIndex((c) => c.id === currentChapter.id);
+    if (currentIndex > 0) {
+      setCurrentChapter(selectedBook.chapters[currentIndex - 1]);
+      window.scrollTo(0, 0);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-bg-whimsical font-sans text-ink selection:bg-primary/20">
+      {view !== 'reading' &&
+        view !== 'auth' &&
+        view !== 'pricing' &&
+        view !== 'dashboard' &&
+        view !== 'checkout-success' && (
+          <Navbar
+            currentView={view}
+            onNavigateHome={navigateHome}
+            onNavigateView={navigateView}
+            onLoginClick={() => navigateView('auth')}
+            onLibraryClick={() => navigateView('dashboard')}
+            user={user}
+          />
+        )}
+
+      <AnimatePresence mode="wait">
+        {view === 'landing' && (
+          <motion.div
+            key="landing"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <Hero
+              featuredBooks={books}
+              onBookSelect={navigateToPreview}
+              onStartReading={() => navigateView('public-library')}
+            />
+            <CuratedSection
+              books={books}
+              onBookSelect={navigateToPreview}
+              onViewAllClick={() => navigateView('public-library')}
+            />
+            <TestimonialsSection />
+            <ChooseJourneySection
+              onContinueFree={() => navigateView('public-library')}
+              onSubscribe={() => navigateView('pricing')}
+            />
+            <EditorsFavoritesSection
+              books={books}
+              onBookSelect={navigateToPreview}
+              onAuthorClick={navigateToAuthor}
+            />
+            <RavenLettersSection onPrivacyClick={() => navigateView('privacy')} />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'public-library' && (
+          <motion.div
+            key="public-library"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <PublicLibraryView
+              books={books}
+              onBookSelect={navigateToPreview}
+              onGoBack={navigateHome}
+              onAuthorClick={navigateToAuthor}
+            />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'author' && selectedAuthorName && (
+          <motion.div
+            key="author"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <AuthorView
+              authorName={selectedAuthorName}
+              books={books}
+              onBookSelect={navigateToPreview}
+              onGoBack={navigateHome}
+            />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'about' && (
+          <motion.div
+            key="about"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <AboutView />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'contact' && (
+          <motion.div
+            key="contact"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <ContactView />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'privacy' && (
+          <motion.div
+            key="privacy"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <PrivacyView />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'terms' && (
+          <motion.div
+            key="terms"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <TermsView />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'refund' && (
+          <motion.div
+            key="refund"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="w-full"
+          >
+            <RefundView />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'preview' && selectedBook && (
+          <motion.div
+            key="preview"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="min-h-screen relative z-10 bg-bg-whimsical"
+          >
+            <BookPreview
+              book={selectedBook}
+              onReadChapter={handleReadChapter}
+              onGoBack={navigateHome}
+              onPurchase={() => setShowPaywall(true)}
+              onAuthorClick={navigateToAuthor}
+            />
+            <Footer onNavigate={navigateView} />
+          </motion.div>
+        )}
+
+        {view === 'reading' && selectedBook && currentChapter && (
+          <motion.div
+            key="reader"
+            className="w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <Reader
+              book={selectedBook}
+              chapter={currentChapter}
+              onNextChapter={handleNextChapter}
+              onPrevChapter={handlePrevChapter}
+              onGoBack={() => {
+                setView('preview');
+                window.scrollTo(0, 0);
+              }}
+            />
+          </motion.div>
+        )}
+
+        {view === 'auth' && (
+          <motion.div
+            key="auth"
+            className="w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <AuthView
+              onLogin={handleLogin}
+              onGoBack={() => {
+                setView('landing');
+                window.scrollTo(0, 0);
+              }}
+            />
+          </motion.div>
+        )}
+
+        {view === 'pricing' && (
+          <motion.div
+            key="pricing"
+            className="w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <PricingView onSubscribe={handleSubscribe} onSkip={handleSkipPricing} />
+          </motion.div>
+        )}
+
+        {view === 'dashboard' && user && (
+          <motion.div
+            key="dashboard"
+            className="w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <DashboardView
+              user={user}
+              books={books}
+              onBookSelect={navigateToPreview}
+              onAuthorClick={navigateToAuthor}
+              onLogout={handleLogout}
+              onSubscribe={() => {
+                setUser({ ...user, isSubscribed: true });
+                setView('checkout-success');
+                window.scrollTo(0, 0);
+              }}
+            />
+          </motion.div>
+        )}
+
+        {view === 'checkout-success' && (
+          <motion.div
+            key="checkout-success"
+            className="w-full"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <CheckoutSuccessView
+              onGoToDashboard={() => {
+                setView('dashboard');
+                window.scrollTo(0, 0);
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {showPaywall && selectedBook && (
+        <PaywallModal
+          isOpen={showPaywall}
+          onClose={() => setShowPaywall(false)}
+          book={selectedBook}
+          onSubscribe={() => {
+            setShowPaywall(false);
+            if (user) {
+              setUser({ ...user, isSubscribed: true });
+              setView('checkout-success');
+            } else {
+              setView('pricing');
+            }
+          }}
+          onPurchase={() => {
+            setShowPaywall(false);
+            if (user) {
+              setUser({
+                ...user,
+                purchasedBooks: [...user.purchasedBooks, selectedBook.id.toString()],
+              });
+              setView('checkout-success');
+            } else {
+              setView('pricing');
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}

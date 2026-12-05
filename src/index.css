@@ -1,0 +1,39 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,900;1,400;1,600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+
+  --color-primary: #1B3B96;
+  --color-primary-light: #2563EB;
+  --color-bg-whimsical: #EFF4FB;
+  --color-bg-white: #FFFFFF;
+  --color-ink: #0F172A;
+  --color-footer-navy: #102660;
+}
+
+@layer base {
+  body {
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--color-bg-whimsical);
+    color: var(--color-ink);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Playfair Display", ui-serif, Georgia, serif;
+  }
+}
+
+.pattern-dots {
+  background-image: radial-gradient(#B8D1F3 2px, transparent 2px);
+  background-size: 40px 40px;
+}
+
+.book-shadow {
+  box-shadow:
+    -10px 12px 24px -8px rgba(15, 23, 42, 0.22),
+    0 18px 30px -10px rgba(27, 59, 150, 0.14);
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BlueFairly — Read Endlessly or Own Forever</title>
+    <meta name="description" content="Read endlessly with our unlimited subscription, or purchase the stories you want to keep forever." />
+    <meta property="og:title" content="BlueFairly — Read Endlessly or Own Forever" />
+    <meta property="og:description" content="Read endlessly with our unlimited subscription, or purchase the stories you want to keep forever." />
+    <script>
+      (function () {
+        try {
+          var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var proto = Object.getPrototypeOf(window);
+          var protoDesc = proto ? Object.getOwnPropertyDescriptor(proto, 'fetch') : undefined;
+          var desc = ownDesc || protoDesc;
+          if (desc && desc.get && !desc.set && (!ownDesc || ownDesc.configurable)) {
+            var customFetch = null;
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable !== false,
+              get: function () {
+                return customFetch || desc.get.call(window);
+              },
+              set: function (fn) {
+                customFetch = fn;
+              }
+            });
+          }
+        } catch (e) {}
+
+        window.addEventListener('error', function (event) {
+          if (
+            event &&
+            event.filename &&
+            event.filename.indexOf('chrome-extension://') === 0 &&
+            event.message &&
+            event.message.indexOf('Cannot set property fetch') !== -1
+          ) {
+            event.preventDefault();
+          }
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
