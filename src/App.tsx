@@ -14,7 +14,7 @@ import {
   Check,
   Crown,
 } from 'lucide-react';
-import { Book, Chapter, User } from './data';
+import { Book, Chapter, Genre, User } from './data';
 import { BookCover } from './components/BookCover';
 import { BrandMark } from './components/BrandMark';
 import { AuthView } from './components/AuthView';
@@ -30,10 +30,19 @@ import { TermsView } from './components/TermsView';
 import { RefundView } from './components/RefundView';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import {
+  GeoPricing,
+  computeFallbackGenresWithCounts,
   fetchBookBySlug,
   fetchBooks,
+  fetchGenres,
+  fetchGeoPricing,
+  formatBookPrice,
+  formatFreePrice,
+  formatSubscriptionPrice,
+  getDefaultGeoPricing,
   getFallbackBooksWithSlugs,
   initializePayment,
+  resolveBookGenreLabels,
   verifyPayment,
 } from './services/api';
 
@@ -41,7 +50,7 @@ import {
  * Optional backdrop image path for the "Letters From Our Library's Ravens" banner.
  * Add your local asset path or URL here later (e.g. "/assets/raven-letters-bg.jpg").
  */
-const RAVEN_BANNER_IMAGE = '';
+const RAVEN_BANNER_IMAGE = 'https://assets.bluefairly.com/brand/newsletter-image.png';
 
 type ViewState =
   | 'landing'
@@ -76,9 +85,44 @@ const Navbar = ({
   user: User | null;
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<'pricing' | 'raven-letters' | null>(null);
 
-  const scrollToSection = (id: string) => {
+  useEffect(() => {
+    let rafId: number | null = null;
+    const updateScrollState = () => {
+      rafId = null;
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      setIsScrolled((prev) => {
+        if (!prev && y > 28) return true;
+        if (prev && y < 8) return false;
+        return prev;
+      });
+    };
+
+    const handleScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScrollState);
+      }
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (currentView !== 'landing') {
+      setActiveSection(null);
+    }
+  }, [currentView]);
+
+  const scrollToSection = (id: 'pricing' | 'raven-letters') => {
     setIsMenuOpen(false);
+    setActiveSection(id);
     if (currentView !== 'landing') {
       onNavigateView('landing');
       setTimeout(() => {
@@ -92,43 +136,61 @@ const Navbar = ({
   };
 
   return (
-    <header className="sticky top-0 w-full z-50 bg-[#F7FAFE]/90 backdrop-blur-md border-b border-slate-200/70">
-      <div className="max-w-7xl mx-auto px-10 md:px-16 h-16 md:h-20 flex items-center justify-between gap-8">
-        {/* Zone 1: Brand Logo */}
-        <button
-          onClick={onNavigateHome}
-          aria-label="BlueFairly Home"
-          className="flex items-center cursor-pointer bg-transparent border-none p-0 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+    <>
+      <header className="fixed top-2 left-0 right-0 w-full z-50 px-4 sm:px-6 pointer-events-none">
+        <div
+          className={`pointer-events-auto mx-auto flex items-center justify-between gap-8 h-16 md:h-[68px] rounded-full border transform-gpu transition-[max-width,background-color,box-shadow,border-color] duration-300 ease-out ${
+            isScrolled
+              ? 'max-w-5xl px-6 md:px-9 bg-white/75 backdrop-blur-xl shadow-[0_8px_32px_rgba(21,21,21,0.08)] border-white/60'
+              : currentView === 'landing'
+              ? 'max-w-7xl px-6 md:px-10 bg-transparent border-transparent shadow-none'
+              : 'max-w-7xl px-6 md:px-10 bg-[#F4F9FF] border-transparent shadow-none'
+          }`}
         >
-          <BrandMark className="h-12 md:h-14 w-auto" />
-        </button>
+          {/* Zone 1: Brand Logo */}
+          <button
+            onClick={() => {
+              setActiveSection(null);
+              onNavigateHome();
+            }}
+            aria-label="BlueFairly Home"
+            className="flex items-center cursor-pointer bg-transparent border-none p-0 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+          >
+            <BrandMark className="h-12 md:h-14 w-auto" />
+          </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-ink/75">
+          {/* Zone 2: 5 concise single-line nav links */}
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#262626]">
           <button
             onClick={() => {
               setIsMenuOpen(false);
+              setActiveSection(null);
               onNavigateView('public-library');
             }}
-            className={`hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
-              currentView === 'public-library' ? 'text-primary font-semibold' : ''
+            className={`hover:text-primary transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'public-library' ? 'text-[#EC55EF] font-semibold' : ''
             }`}
           >
             Library
           </button>
           <button
             onClick={() => scrollToSection('pricing')}
-            className="hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0"
+            className={`hover:text-primary transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'pricing' || (currentView === 'landing' && activeSection === 'pricing')
+                ? 'text-[#EC55EF] font-semibold'
+                : ''
+            }`}
           >
             Pricing
           </button>
           <button
             onClick={() => {
               setIsMenuOpen(false);
+              setActiveSection(null);
               onNavigateView('about');
             }}
-            className={`hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
-              currentView === 'about' ? 'text-primary font-semibold' : ''
+            className={`hover:text-primary transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'about' ? 'text-[#EC55EF] font-semibold' : ''
             }`}
           >
             About
@@ -136,17 +198,22 @@ const Navbar = ({
           <button
             onClick={() => {
               setIsMenuOpen(false);
+              setActiveSection(null);
               onNavigateView('contact');
             }}
-            className={`hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
-              currentView === 'contact' ? 'text-primary font-semibold' : ''
+            className={`hover:text-primary transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'contact' ? 'text-[#EC55EF] font-semibold' : ''
             }`}
           >
             Contact
           </button>
           <button
             onClick={() => scrollToSection('raven-letters')}
-            className="hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0"
+            className={`hover:text-primary transition-colors cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 ${
+              currentView === 'landing' && activeSection === 'raven-letters'
+                ? 'text-[#EC55EF] font-semibold'
+                : ''
+            }`}
           >
             Raven Letters
           </button>
@@ -193,7 +260,7 @@ const Navbar = ({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden bg-white border-b border-slate-200 overflow-hidden"
+            className="pointer-events-auto md:hidden mt-2 max-w-5xl mx-auto rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200/70 shadow-xl overflow-hidden"
           >
             <div className="px-10 py-5 flex flex-col gap-3 text-sm font-medium text-ink/80">
               <button
@@ -262,8 +329,10 @@ const Navbar = ({
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
-    </header>
+        </AnimatePresence>
+      </header>
+      {currentView !== 'landing' && <div className="h-20 md:h-24" aria-hidden="true" />}
+    </>
   );
 };
 
@@ -281,35 +350,38 @@ const Hero = ({
   const rightBook = featuredBooks[1];
 
   return (
-    <section className="relative bg-[#EFF4FB] pattern-dots pt-14 pb-20 lg:pt-20 lg:pb-28 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg-whimsical/40 to-bg-whimsical pointer-events-none" />
-      {/* Subtle botanical starburst accents matching the video backdrop */}
-      <svg
-        className="pointer-events-none hidden md:block absolute top-14 left-[44%] w-10 h-10 text-sky-300/60"
-        viewBox="0 0 40 40"
-        fill="currentColor"
+    <section className="relative bg-[#F4F9FF] pattern-dots pt-28 pb-32 lg:pt-36 lg:pb-40 overflow-hidden">
+      {/* Spinning gradient flower accents */}
+      <img
+        src="https://assets.bluefairly.com/brand/gradient%20blue.svg"
+        alt=""
         aria-hidden="true"
-      >
-        <path d="M20 2 L22 14 L34 8 L25 18 L38 20 L25 22 L34 32 L22 26 L20 38 L18 26 L6 32 L15 22 L2 20 L15 18 L6 8 L18 14 Z" />
-      </svg>
-      <svg
-        className="pointer-events-none hidden md:block absolute bottom-12 left-[38%] w-12 h-12 text-fuchsia-300/45"
-        viewBox="0 0 40 40"
-        fill="currentColor"
+        referrerPolicy="no-referrer"
+        className="pointer-events-none select-none hidden md:block absolute top-28 left-[38%] w-[40px] h-[40px] animate-spin-medium z-10"
+      />
+      <img
+        src="https://assets.bluefairly.com/brand/gradient%20pink%20fower.svg"
+        alt=""
         aria-hidden="true"
-      >
-        <path d="M20 2 L22 14 L34 8 L25 18 L38 20 L25 22 L34 32 L22 26 L20 38 L18 26 L6 32 L15 22 L2 20 L15 18 L6 8 L18 14 Z" />
-      </svg>
-      <svg
-        className="pointer-events-none hidden lg:block absolute top-10 right-16 w-12 h-12 text-amber-300/55"
-        viewBox="0 0 40 40"
-        fill="currentColor"
+        referrerPolicy="no-referrer"
+        className="pointer-events-none select-none hidden md:block absolute top-32 left-[55%] w-[40px] h-[40px] animate-spin-medium-reverse z-10"
+      />
+      <img
+        src="https://assets.bluefairly.com/brand/gradient%20pink%20fower.svg"
+        alt=""
         aria-hidden="true"
-      >
-        <path d="M20 2 L22 14 L34 8 L25 18 L38 20 L25 22 L34 32 L22 26 L20 38 L18 26 L6 32 L15 22 L2 20 L15 18 L6 8 L18 14 Z" />
-      </svg>
+        referrerPolicy="no-referrer"
+        className="pointer-events-none select-none hidden md:block absolute bottom-28 left-[38%] w-[40px] h-[40px] animate-spin-medium z-10"
+      />
+      <img
+        src="https://assets.bluefairly.com/brand/gradient%20blue.svg"
+        alt=""
+        aria-hidden="true"
+        referrerPolicy="no-referrer"
+        className="pointer-events-none select-none hidden lg:block absolute bottom-36 right-[6%] w-[40px] h-[40px] animate-spin-medium-reverse z-10"
+      />
 
-      <div className="max-w-7xl mx-auto px-10 md:px-16 relative z-10 grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+      <div className="max-w-7xl mx-auto px-10 md:px-16 relative z-10 grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
         {/* Left copy */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -317,18 +389,19 @@ const Hero = ({
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="lg:col-span-6 text-center lg:text-left"
         >
-          <div className="inline-flex items-center gap-2 text-primary/85 text-sm font-medium mb-6">
-            <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2.5 bg-[#F8FBFF]/95 border border-white px-5 py-2.5 rounded-full shadow-[0_8px_24px_rgba(30,58,138,0.10)] text-[#1E3A8A] text-sm font-medium mb-7">
+            <BookOpen className="w-4 h-4 shrink-0 fill-[#1E3A8A] text-[#1E3A8A]" aria-hidden="true" />
             <span>Lose yourself in a new world everyday</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-serif font-bold text-ink leading-[1.12] tracking-tight mb-6 text-balance max-w-xl mx-auto lg:mx-0">
+          <h1 className="text-[40px] sm:text-[48px] md:text-[56px] font-serif font-bold text-[#151515] leading-[1.12] tracking-tight mb-6 text-balance max-w-xl mx-auto lg:mx-0">
             You&apos;re only one{' '}
             <span className="italic font-normal text-primary">book</span> away
-            from a good mood.
+            from a good{' '}
+            <span className="italic font-normal text-primary">mood</span>!
           </h1>
 
-          <p className="text-base sm:text-lg text-ink/70 leading-relaxed mb-9 max-w-lg mx-auto lg:mx-0">
+          <p className="text-base sm:text-lg text-[#262626] leading-relaxed mb-9 max-w-lg mx-auto lg:mx-0">
             Read endlessly with our unlimited subscription, or purchase the
             stories you want to keep forever. The choice is yours, the magic is
             everywhere.
@@ -337,7 +410,7 @@ const Hero = ({
           <div className="flex justify-center lg:justify-start">
             <button
               onClick={onStartReading}
-              className="bg-primary text-white px-7 py-3.5 rounded-full text-sm font-semibold hover:bg-[#152E78] transition-all duration-200 shadow-lg shadow-primary/20 hover:-translate-y-0.5 inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="h-[56px] min-w-[235px] sm:min-w-[260px] px-12 bg-[#1E3A8A] text-white rounded-full text-sm font-semibold hover:bg-gradient-to-r hover:from-[#60A5FA] hover:to-[#1E3A8A] transition-all duration-200 shadow-lg shadow-primary/20 hover:-translate-y-0.5 inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>Start Reading</span>
               <ArrowRight className="w-4 h-4" />
@@ -352,44 +425,61 @@ const Hero = ({
           transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           className="lg:col-span-6 flex items-center justify-center"
         >
-          <div className="relative w-full max-w-[540px] h-[360px] sm:h-[430px]">
-            {/* Left tilted book */}
-            {leftBook && (
-              <button
-                type="button"
-                onClick={() => onBookSelect(leftBook)}
-                aria-label={`Preview ${leftBook.title}`}
-                className="group absolute left-2 sm:left-4 bottom-2 sm:bottom-4 w-36 sm:w-44 aspect-[3/4] -rotate-6 z-20 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-[1.02]"
-              >
-                <BookCover book={leftBook} size="sm" className="w-full h-full rounded-md" />
-              </button>
-            )}
-
-            {/* Center tall featured book */}
-            {centerBook && (
-              <button
-                type="button"
-                onClick={() => onBookSelect(centerBook)}
-                aria-label={`Preview ${centerBook.title}`}
-                className="group absolute left-1/2 top-2 -translate-x-1/2 w-48 sm:w-60 aspect-[3/4] z-10 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-[1.02]"
-              >
-                <BookCover book={centerBook} size="md" className="w-full h-full rounded-md" />
-              </button>
-            )}
-
-            {/* Right tilted book */}
+          <div className="hero-book-cluster">
+            {/* Back-right tilted book */}
             {rightBook && (
               <button
                 type="button"
                 onClick={() => onBookSelect(rightBook)}
                 aria-label={`Preview ${rightBook.title}`}
-                className="group absolute right-2 sm:right-4 top-12 sm:top-14 w-36 sm:w-44 aspect-[3/4] rotate-6 z-20 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-[1.02]"
+                className="hero-book-card hero-book-right group p-0 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
-                <BookCover book={rightBook} size="sm" className="w-full h-full rounded-md" />
+                <BookCover book={rightBook} size="sm" unframed className="w-full h-full" />
+              </button>
+            )}
+
+            {/* Center tall anchor book */}
+            {centerBook && (
+              <button
+                type="button"
+                onClick={() => onBookSelect(centerBook)}
+                aria-label={`Preview ${centerBook.title}`}
+                className="hero-book-card hero-book-main group p-0 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer text-left"
+              >
+                <BookCover book={centerBook} size="md" unframed className="w-full h-full" />
+              </button>
+            )}
+
+            {/* Front-left overlapping book */}
+            {leftBook && (
+              <button
+                type="button"
+                onClick={() => onBookSelect(leftBook)}
+                aria-label={`Preview ${leftBook.title}`}
+                className="hero-book-card hero-book-left group p-0 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              >
+                <BookCover book={leftBook} size="sm" unframed className="w-full h-full" />
               </button>
             )}
           </div>
         </motion.div>
+      </div>
+
+      {/* Open-book bottom shape divider */}
+      <div
+        className="pointer-events-none absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none z-10"
+        aria-hidden="true"
+      >
+        <svg
+          viewBox="0 0 1440 110"
+          preserveAspectRatio="none"
+          className="block w-full h-[64px] sm:h-[84px] lg:h-[108px]"
+        >
+          <path
+            d="M0,104 Q480,100 720,10 Q960,100 1440,104 L1440,110 L0,110 Z"
+            fill="#FFFFFF"
+          />
+        </svg>
       </div>
     </section>
   );
@@ -408,16 +498,16 @@ const CuratedSection = ({
     <div className="max-w-7xl mx-auto px-10 md:px-16">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
         <div>
-          <h2 className="text-3xl lg:text-4xl font-serif font-bold text-ink mb-2">
+          <h2 className="text-[36px] sm:text-[44px] leading-tight font-serif font-bold text-primary mb-2">
             Curated for you
           </h2>
-          <p className="text-ink/65 text-base">
+          <p className="text-[#262626]/85 text-base">
             Lose yourself in this week&apos;s most enchanting tales.
           </p>
         </div>
         <button
           onClick={onViewAllClick}
-          className="text-sm font-semibold text-ink hover:text-primary transition-colors inline-flex items-center gap-1.5 cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 self-start sm:self-auto"
+          className="text-sm font-semibold text-[#151515] hover:text-primary transition-colors inline-flex items-center gap-1.5 cursor-pointer bg-transparent border-none whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
           <span>View All Library</span>
           <ArrowRight className="w-4 h-4" />
@@ -438,7 +528,7 @@ const CuratedSection = ({
                 className="aspect-[3/4] w-full rounded-lg"
               />
             </div>
-            <h3 className="font-serif font-medium text-base lg:text-lg text-ink mt-4 leading-snug group-hover:text-primary transition-colors">
+            <h3 className="font-serif font-medium text-[20px] lg:text-[22px] text-[#151515] mt-4 leading-snug group-hover:text-primary transition-colors">
               {book.title}
             </h3>
           </button>
@@ -496,19 +586,21 @@ const TestimonialsSection = () => (
 );
 
 const ChooseJourneySection = ({
+  geoPricing,
   onContinueFree,
   onSubscribe,
 }: {
+  geoPricing: GeoPricing;
   onContinueFree: () => void;
   onSubscribe: () => void;
 }) => (
   <section id="pricing" className="py-20 lg:py-24 bg-[#EFF4FB]">
     <div className="max-w-7xl mx-auto px-10 md:px-16">
       <div className="text-center mb-14">
-        <h2 className="text-3xl lg:text-4xl font-serif font-bold text-ink mb-3 text-balance">
+        <h2 className="text-3xl lg:text-4xl font-serif font-bold text-[#151515] mb-3 text-balance">
           Choose your journey
         </h2>
-        <p className="text-ink/70 text-base max-w-xl mx-auto leading-relaxed">
+        <p className="text-[#262626]/85 text-base max-w-xl mx-auto leading-relaxed">
           Unlock all the books in BlueFairly library with our BlueFairly Stars
           subscription, or continue to pay as you go. We add new stories monthly.
         </p>
@@ -518,14 +610,16 @@ const ChooseJourneySection = ({
         {/* Free Tier */}
         <div className="bg-white rounded-3xl p-8 lg:p-10 border border-slate-200/90 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-xl lg:text-2xl font-serif font-bold text-ink mb-3">
+            <h3 className="text-xl lg:text-2xl font-serif font-bold text-[#151515] mb-3">
               BlueFairly Fairies
             </h3>
             <div className="flex items-baseline gap-1 mb-3 tabular-nums">
-              <span className="text-4xl lg:text-5xl font-serif font-bold text-ink">$0</span>
-              <span className="text-sm text-ink/60 font-medium">/month</span>
+              <span className="text-4xl lg:text-5xl font-serif font-bold text-[#151515]">
+                {formatFreePrice(geoPricing)}
+              </span>
+              <span className="text-sm text-[#262626]/75 font-medium">/month</span>
             </div>
-            <p className="text-sm text-ink/65 mb-8 leading-relaxed">
+            <p className="text-sm text-[#262626]/85 mb-8 leading-relaxed">
               Pay only for the stories you want to keep forever.
             </p>
 
@@ -567,7 +661,9 @@ const ChooseJourneySection = ({
               </h3>
             </div>
             <div className="flex items-baseline gap-1 mb-3 tabular-nums">
-              <span className="text-4xl lg:text-5xl font-serif font-bold text-white">$9</span>
+              <span className="text-4xl lg:text-5xl font-serif font-bold text-white">
+                {formatSubscriptionPrice(geoPricing)}
+              </span>
               <span className="text-sm text-white/75 font-medium">/month</span>
             </div>
             <p className="text-sm text-white/85 mb-8 leading-relaxed">
@@ -614,10 +710,10 @@ const EditorsFavoritesSection = ({
   <section className="py-20 lg:py-24 bg-white">
     <div className="max-w-7xl mx-auto px-10 md:px-16">
       <div className="text-center mb-12">
-        <h2 className="text-3xl lg:text-4xl font-serif font-bold text-primary mb-2">
+        <h2 className="text-3xl lg:text-4xl font-serif font-bold text-[#151515] mb-2">
           Some Editor&apos;s Favorites
         </h2>
-        <p className="text-ink/65 text-base">
+        <p className="text-[#262626]/85 text-base">
           Lose yourself in this week&apos;s most enchanting tales.
         </p>
       </div>
@@ -636,7 +732,7 @@ const EditorsFavoritesSection = ({
                   className="aspect-[3/4] w-full rounded-lg"
                 />
               </div>
-              <h3 className="font-serif font-medium text-base lg:text-lg text-ink mt-4 leading-snug group-hover:text-primary transition-colors">
+              <h3 className="font-serif font-medium text-[20px] lg:text-[22px] text-[#151515] mt-4 leading-snug group-hover:text-primary transition-colors">
                 {book.title}
               </h3>
             </button>
@@ -723,11 +819,11 @@ const RavenLettersSection = ({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email Address *"
                 required
-                className="w-full bg-white text-ink placeholder:text-ink/45 rounded-lg px-4 py-3.5 text-sm outline-none focus:ring-2 focus:ring-sky-300 shadow-sm"
+                className="w-full bg-white text-ink placeholder:text-ink/45 rounded-full px-6 py-3.5 text-sm outline-none focus:ring-2 focus:ring-sky-300 shadow-sm"
               />
               <button
                 type="submit"
-                className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm py-3.5 px-6 rounded-lg transition-colors cursor-pointer shadow-md"
+                className="w-full bg-[#1E3A8A] hover:bg-gradient-to-r hover:from-[#60A5FA] hover:to-[#1E3A8A] text-white font-semibold text-sm py-3.5 px-6 rounded-full transition-all cursor-pointer shadow-md"
               >
                 Join the Inner Circle of Readers!
               </button>
@@ -752,10 +848,24 @@ const RavenLettersSection = ({
 };
 
 const Footer = ({
+  genres,
   onNavigate,
+  onGenreSelect,
 }: {
+  genres: Genre[];
   onNavigate: (view: ViewState) => void;
-}) => (
+  onGenreSelect: (genreName: string) => void;
+}) => {
+  const featuredGenreNames = ['Dark Romance', 'Historical', 'Assassin Fiction', 'Emotional'];
+  const footerGenres =
+    genres.length > 0
+      ? [
+          ...genres.filter((g) => featuredGenreNames.includes(g.name)),
+          ...genres.filter((g) => !featuredGenreNames.includes(g.name)),
+        ].slice(0, 6)
+      : featuredGenreNames.map((name) => ({ id: name, name, slug: name.toLowerCase() }));
+
+  return (
   <footer className="bg-[#102660] text-white/80">
     <div className="max-w-7xl mx-auto px-10 md:px-16 py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
       {/* Brand */}
@@ -782,29 +892,21 @@ const Footer = ({
           Library
         </h4>
         <ul className="space-y-2.5 text-sm">
-          {['Dark Romance', 'Historical', 'Assassin Fiction', 'Emotional'].map(
-            (genre) => (
-              <li key={genre}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onNavigate('public-library');
-                    window.scrollTo(0, 0);
-                  }}
-                  className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
-                >
-                  {genre}
-                </button>
-              </li>
-            )
-          )}
+          {footerGenres.map((genre) => (
+            <li key={genre.id}>
+              <button
+                type="button"
+                onClick={() => onGenreSelect(genre.name)}
+                className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0"
+              >
+                {genre.name}
+              </button>
+            </li>
+          ))}
           <li className="pt-1">
             <button
               type="button"
-              onClick={() => {
-                onNavigate('public-library');
-                window.scrollTo(0, 0);
-              }}
+              onClick={() => onGenreSelect('All')}
               className="font-semibold text-white hover:text-sky-200 transition-colors inline-flex items-center gap-1 cursor-pointer bg-transparent border-none p-0"
             >
               <span>View All Genres</span>
@@ -929,21 +1031,31 @@ const Footer = ({
       </div>
     </div>
   </footer>
-);
+  );
+};
 
 const BookPreview = ({
   book,
+  genres,
+  geoPricing,
   onReadChapter,
   onGoBack,
   onPurchase,
   onAuthorClick,
+  onGenreClick,
 }: {
   book: Book;
+  genres: Genre[];
+  geoPricing: GeoPricing;
   onReadChapter: (c: Chapter) => void;
   onGoBack: () => void;
   onPurchase: () => void;
   onAuthorClick: (name: string) => void;
-}) => (
+  onGenreClick: (genreName: string) => void;
+}) => {
+  const assignedGenres = resolveBookGenreLabels(book, genres);
+
+  return (
   <motion.div
     initial={{ opacity: 0, y: 16 }}
     animate={{ opacity: 1, y: 0 }}
@@ -960,16 +1072,44 @@ const BookPreview = ({
     <div className="flex flex-col md:flex-row gap-12 items-start">
       <div className="w-full max-w-xs mx-auto md:mx-0 md:w-1/3">
         <BookCover book={book} size="lg" className="aspect-[3/4] w-full rounded-r-2xl" />
+        {assignedGenres.length > 0 && (
+          <div className="mt-5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/50 mb-2">
+              Genres
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {assignedGenres.map((genreName) => (
+                <button
+                  key={genreName}
+                  type="button"
+                  onClick={() => onGenreClick(genreName)}
+                  className="text-xs font-medium px-3 py-1 rounded-full bg-white text-primary border border-primary/15 hover:bg-primary hover:text-white transition-colors cursor-pointer shadow-xs"
+                >
+                  {genreName}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="w-full md:w-2/3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">
-          {book.genre}
-        </p>
-        <h1 className="text-4xl lg:text-5xl font-serif font-bold text-ink mb-4">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          {assignedGenres.map((genreName) => (
+            <button
+              key={genreName}
+              type="button"
+              onClick={() => onGenreClick(genreName)}
+              className="text-xs font-semibold uppercase tracking-wider text-primary hover:underline cursor-pointer bg-transparent border-none p-0 after:content-['•'] after:ml-2 after:text-primary/35 last:after:content-none"
+            >
+              {genreName}
+            </button>
+          ))}
+        </div>
+        <h1 className="text-4xl lg:text-5xl font-serif font-bold text-[#151515] mb-4">
           {book.title}
         </h1>
-        <p className="text-xl text-ink/60 mb-8 font-serif italic">
+        <p className="text-xl text-[#262626]/80 mb-8 font-serif italic">
           by{' '}
           <button
             onClick={() => onAuthorClick(book.author)}
@@ -978,27 +1118,27 @@ const BookPreview = ({
             {book.author}
           </button>
         </p>
-        <p className="text-lg text-ink/80 leading-relaxed mb-10">{book.description}</p>
+        <p className="text-lg text-[#262626] leading-relaxed mb-10">{book.description}</p>
 
         <div className="flex flex-col sm:flex-row gap-4 mb-14 border-b border-ink/10 pb-12">
           <button
             onClick={() => onReadChapter(book.chapters[0])}
-            className="bg-primary text-white px-8 py-3.5 rounded-full font-medium hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:-translate-y-0.5 cursor-pointer"
+            className="bg-primary text-white px-8 py-3.5 rounded-full font-medium hover:bg-gradient-to-r hover:from-[#60A5FA] hover:to-[#1E3A8A] transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:-translate-y-0.5 cursor-pointer"
           >
             <BookOpen className="w-5 h-5" /> Start Reading
           </button>
           <button
             onClick={onPurchase}
-            className="bg-white text-ink border border-ink/10 px-8 py-3.5 rounded-full font-medium hover:bg-ink/5 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            className="bg-white text-ink border border-ink/10 px-8 py-3.5 rounded-full font-medium hover:bg-ink/5 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer tabular-nums"
           >
-            <Download className="w-5 h-5 text-ink/60" /> Purchase Book (${book.price})
+            <Download className="w-5 h-5 text-ink/60" /> Purchase Book ({formatBookPrice(book, geoPricing)})
           </button>
         </div>
 
         <div>
-          <h3 className="text-2xl font-serif font-bold text-ink mb-6 flex items-center justify-between">
+          <h3 className="text-2xl font-serif font-bold text-[#151515] mb-6 flex items-center justify-between">
             <span>Table of Contents</span>
-            <span className="text-sm font-sans font-normal text-ink/50 tabular-nums">
+            <span className="text-sm font-sans font-normal text-ink/60 tabular-nums">
               {book.chapters.length} Chapters
             </span>
           </h3>
@@ -1010,7 +1150,7 @@ const BookPreview = ({
                 className="w-full text-left bg-white border border-ink/5 p-5 rounded-xl flex items-center justify-between hover:border-primary/30 transition-all hover:shadow-md group cursor-pointer"
               >
                 <div>
-                  <h4 className="font-medium text-ink group-hover:text-primary transition-colors">
+                  <h4 className="font-medium text-[#151515] group-hover:text-primary transition-colors">
                     {chapter.title}
                   </h4>
                 </div>
@@ -1032,7 +1172,8 @@ const BookPreview = ({
       </div>
     </div>
   </motion.div>
-);
+  );
+};
 
 const Reader = ({
   book,
@@ -1051,7 +1192,7 @@ const Reader = ({
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
-    className="min-h-screen bg-[#FCFBF8] text-[#2C2C2C] selection:bg-primary/20"
+    className="min-h-screen bg-[#FCFBF8] text-[#262626] selection:bg-primary/20"
   >
     <div className="fixed top-0 w-full bg-[#FCFBF8]/95 backdrop-blur-sm border-b border-ink/5 z-40 transition-all duration-300">
       <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -1072,7 +1213,7 @@ const Reader = ({
     </div>
 
     <div className="pt-32 pb-32 max-w-2xl mx-auto px-6">
-      <h2 className="text-3xl font-serif font-bold text-ink mb-12 text-center">
+      <h2 className="text-3xl font-serif font-bold text-[#151515] mb-12 text-center">
         {chapter.title}
       </h2>
       <div className="font-serif text-xl leading-relaxed text-ink/90 space-y-8">
@@ -1109,12 +1250,14 @@ const PaywallModal = ({
   isOpen,
   onClose,
   book,
+  geoPricing,
   onSubscribe,
   onPurchase,
 }: {
   isOpen: boolean;
   onClose: () => void;
   book: Book | null;
+  geoPricing: GeoPricing;
   onSubscribe: () => void;
   onPurchase: () => void;
 }) => {
@@ -1173,7 +1316,9 @@ const PaywallModal = ({
                   <div className="flex justify-between items-start mb-3">
                     <h3 className="font-serif font-bold text-lg">BlueFairly Stars</h3>
                     <div className="text-right tabular-nums">
-                      <span className="text-2xl font-bold text-primary">$9</span>
+                      <span className="text-2xl font-bold text-primary">
+                        {formatSubscriptionPrice(geoPricing)}
+                      </span>
                       <span className="text-xs text-ink/60">/month</span>
                     </div>
                   </div>
@@ -1201,7 +1346,9 @@ const PaywallModal = ({
                       Buy Once, Keep Forever
                     </h3>
                     <div className="text-right tabular-nums">
-                      <span className="text-2xl font-bold text-ink">${book.price}</span>
+                      <span className="text-2xl font-bold text-ink">
+                        {formatBookPrice(book, geoPricing)}
+                      </span>
                     </div>
                   </div>
                   <ul className="space-y-2 mb-5">
@@ -1232,6 +1379,11 @@ const PaywallModal = ({
 
 export default function App() {
   const [catalogBooks, setCatalogBooks] = useState<Book[]>(() => getFallbackBooksWithSlugs());
+  const [catalogGenres, setCatalogGenres] = useState<Genre[]>(() =>
+    computeFallbackGenresWithCounts(getFallbackBooksWithSlugs())
+  );
+  const [selectedGenre, setSelectedGenre] = useState<string>('All');
+  const [geoPricing, setGeoPricing] = useState<GeoPricing>(() => getDefaultGeoPricing());
   const [view, setView] = useState<ViewState>(() => {
     if (
       typeof window !== 'undefined' &&
@@ -1257,6 +1409,16 @@ export default function App() {
     fetchBooks().then(({ books: loadedBooks }) => {
       if (active && loadedBooks.length > 0) {
         setCatalogBooks(loadedBooks);
+        fetchGenres(loadedBooks).then(({ genres: loadedGenres }) => {
+          if (active && loadedGenres.length > 0) {
+            setCatalogGenres(loadedGenres);
+          }
+        });
+      }
+    });
+    fetchGeoPricing().then((geo) => {
+      if (active) {
+        setGeoPricing(geo);
       }
     });
     return () => {
@@ -1346,7 +1508,16 @@ export default function App() {
   };
 
   const navigateView = (next: ViewState) => {
+    if (next === 'public-library') {
+      setSelectedGenre('All');
+    }
     setView(next);
+    window.scrollTo(0, 0);
+  };
+
+  const navigateToGenre = (genreName: string) => {
+    setSelectedGenre(genreName || 'All');
+    setView('public-library');
     window.scrollTo(0, 0);
   };
 
@@ -1529,6 +1700,7 @@ export default function App() {
             />
             <TestimonialsSection />
             <ChooseJourneySection
+              geoPricing={geoPricing}
               onContinueFree={() => navigateView('public-library')}
               onSubscribe={() => navigateView('pricing')}
             />
@@ -1538,7 +1710,11 @@ export default function App() {
               onAuthorClick={navigateToAuthor}
             />
             <RavenLettersSection onPrivacyClick={() => navigateView('privacy')} />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1552,11 +1728,18 @@ export default function App() {
           >
             <PublicLibraryView
               books={catalogBooks}
+              genres={catalogGenres}
+              selectedGenre={selectedGenre}
+              onSelectGenre={setSelectedGenre}
               onBookSelect={navigateToPreview}
               onGoBack={navigateHome}
               onAuthorClick={navigateToAuthor}
             />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1574,7 +1757,11 @@ export default function App() {
               onBookSelect={navigateToPreview}
               onGoBack={navigateHome}
             />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1587,7 +1774,11 @@ export default function App() {
             className="w-full"
           >
             <AboutView />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1600,7 +1791,11 @@ export default function App() {
             className="w-full"
           >
             <ContactView />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1613,7 +1808,11 @@ export default function App() {
             className="w-full"
           >
             <PrivacyView />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1626,7 +1825,11 @@ export default function App() {
             className="w-full"
           >
             <TermsView />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1639,7 +1842,11 @@ export default function App() {
             className="w-full"
           >
             <RefundView />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1653,12 +1860,19 @@ export default function App() {
           >
             <BookPreview
               book={selectedBook}
+              genres={catalogGenres}
+              geoPricing={geoPricing}
               onReadChapter={handleReadChapter}
               onGoBack={navigateHome}
               onPurchase={() => setShowPaywall(true)}
               onAuthorClick={navigateToAuthor}
+              onGenreClick={navigateToGenre}
             />
-            <Footer onNavigate={navigateView} />
+            <Footer
+              genres={catalogGenres}
+              onNavigate={navigateView}
+              onGenreSelect={navigateToGenre}
+            />
           </motion.div>
         )}
 
@@ -1709,7 +1923,11 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <PricingView onSubscribe={handleSubscribe} onSkip={handleSkipPricing} />
+            <PricingView
+              geoPricing={geoPricing}
+              onSubscribe={handleSubscribe}
+              onSkip={handleSkipPricing}
+            />
           </motion.div>
         )}
 
@@ -1724,6 +1942,7 @@ export default function App() {
             <DashboardView
               user={user}
               books={catalogBooks}
+              geoPricing={geoPricing}
               onBookSelect={navigateToPreview}
               onAuthorClick={navigateToAuthor}
               onLogout={handleLogout}
@@ -1767,7 +1986,9 @@ export default function App() {
           >
             <AdminDashboardView
               initialBooks={catalogBooks}
+              initialGenres={catalogGenres}
               onCatalogUpdated={(updated) => setCatalogBooks(updated)}
+              onGenresUpdated={(updatedGenres) => setCatalogGenres(updatedGenres)}
               onExit={() => {
                 if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
                   window.history.replaceState({}, '', '/');
@@ -1785,6 +2006,7 @@ export default function App() {
           isOpen={showPaywall}
           onClose={() => setShowPaywall(false)}
           book={selectedBook}
+          geoPricing={geoPricing}
           onSubscribe={() => {
             setShowPaywall(false);
             if (user) {

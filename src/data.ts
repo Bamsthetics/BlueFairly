@@ -18,12 +18,21 @@ export type Chapter = {
   iconUrl?: string | null;
 };
 
+export type Genre = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  bookCount?: number;
+};
+
 export type Book = {
   id: string;
   slug?: string;
   title: string;
   author: string;
   genre: string;
+  genres?: string[];
   color: string;
   accentText?: string;
   /** Add your book cover image path or URL here later (e.g. "/assets/covers/one-pound.jpg") */
@@ -40,14 +49,33 @@ export type Book = {
   delay: number;
 };
 
+export const SEEDED_GENRES: Genre[] = [
+  { id: "genre-adult", name: "Adult", slug: "adult", description: "Mature themes and character-driven storytelling." },
+  { id: "genre-assassin-fiction", name: "Assassin Fiction", slug: "assassin-fiction", description: "Shadowy guilds, high-stakes contracts, and lethal intrigue." },
+  { id: "genre-dark", name: "Dark", slug: "dark", description: "Atmospheric tales exploring shadows and moral ambiguity." },
+  { id: "genre-dark-fantasy", name: "Dark Fantasy", slug: "dark-fantasy", description: "Brooding realms of magic, curses, and treacherous crowns." },
+  { id: "genre-dark-romance", name: "Dark Romance", slug: "dark-romance", description: "Forbidden devotion laced with danger and obsession." },
+  { id: "genre-emotional", name: "Emotional", slug: "emotional", description: "Deeply felt journeys of love, loss, and resilience." },
+  { id: "genre-fiction", name: "Fiction", slug: "fiction", description: "Imaginative narratives crafted to linger long after the last page." },
+  { id: "genre-gritty", name: "Gritty", slug: "gritty", description: "Unflinching stories forged in hardship and survival." },
+  { id: "genre-historical", name: "Historical", slug: "historical", description: "Richly textured sagas rooted in eras past." },
+  { id: "genre-political-fiction", name: "Political Fiction", slug: "political-fiction", description: "Court intrigue, shifting alliances, and struggles for power." },
+  { id: "genre-romantic-tragedy", name: "Romantic Tragedy", slug: "romantic-tragedy", description: "Star-crossed passions tested by fate and sacrifice." },
+  { id: "genre-short-stories", name: "Short Stories", slug: "short-stories", description: "Potent, self-contained worlds you can finish in one sitting." },
+  { id: "genre-stealth-action", name: "Stealth Action", slug: "stealth-action", description: "Tactical precision, covert missions, and razor-edge tension." },
+  { id: "genre-suspense", name: "Suspense", slug: "suspense", description: "Twisting mysteries and relentless page-turning tension." },
+];
+
 export const books: Book[] = [
   {
     id: "1",
     title: "One Pound — The New Country",
     author: "Julia Smith",
     genre: "Historical",
+    genres: ["Historical", "Emotional", "Fiction"],
     color: "from-[#E6D5C3] to-[#C29E7C]",
-    coverImage: "",
+    coverImage: "https://assets.bluefairly.com/books/one-pound/book-cover-one-pound.png",
+    coverR2Key: "books/one-pound/book-cover-one-pound.png",
     price: 12.99,
     delay: 0,
     description:
@@ -81,9 +109,11 @@ export const books: Book[] = [
     title: "Unmasking Sheila",
     author: "Julia Smith",
     genre: "Dark Romance",
+    genres: ["Dark Romance", "Suspense", "Adult"],
     color: "from-[#2A231E] to-[#120E0C]",
     accentText: "text-amber-100",
-    coverImage: "",
+    coverImage: "https://assets.bluefairly.com/books/unmasking-sheila/book-cover-unmasking-sheila.png",
+    coverR2Key: "books/unmasking-sheila/book-cover-unmasking-sheila.png",
     price: 11.99,
     delay: 0.08,
     description:
@@ -117,8 +147,10 @@ export const books: Book[] = [
     title: "Borderline Beautiful",
     author: "Julia Smith",
     genre: "Emotional",
+    genres: ["Emotional", "Adult", "Romantic Tragedy"],
     color: "from-[#F0D9D5] to-[#D48C86]",
-    coverImage: "",
+    coverImage: "https://assets.bluefairly.com/books/borderline-beautiful/book-cover-borderline-beautiful.png",
+    coverR2Key: "books/borderline-beautiful/book-cover-borderline-beautiful.png",
     price: 10.99,
     delay: 0.16,
     description:
@@ -152,9 +184,11 @@ export const books: Book[] = [
     title: "The Hangman and The Queen",
     author: "Julia Smith",
     genre: "Assassin Fiction",
+    genres: ["Assassin Fiction", "Dark Fantasy", "Dark Romance", "Political Fiction"],
     color: "from-[#222B3D] to-[#0F1523]",
     accentText: "text-slate-100",
-    coverImage: "",
+    coverImage: "https://assets.bluefairly.com/books/the-hangman-and-the-queen/book-cover.png",
+    coverR2Key: "books/the-hangman-and-the-queen/book-cover.png",
     price: 14.99,
     delay: 0.24,
     description:

@@ -3,6 +3,8 @@ import {
   errorResponse,
   formatBookResponse,
   jsonResponse,
+  normalizeGenresInput,
+  parseGenresJson,
   requireAdminAuth,
   sanitizeSlug,
 } from '../../../_lib/utils';
@@ -41,7 +43,7 @@ export const onRequestPut: PagesFunction<Env, 'id'> = async ({ request, env, par
 
   try {
     const existing = await env.DB.prepare(
-      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at
+      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at
        FROM books
        WHERE id = ?
        LIMIT 1`
@@ -82,10 +84,18 @@ export const onRequestPut: PagesFunction<Env, 'id'> = async ({ request, env, par
 
     const synopsis =
       body.synopsis !== undefined ? String(body.synopsis).trim() : (existing.synopsis ?? '');
+    const incomingGenres = normalizeGenresInput(body.genres ?? body.genres_json);
+    const resolvedGenres =
+      incomingGenres !== null
+        ? incomingGenres.length > 0
+          ? incomingGenres
+          : ['Fiction']
+        : parseGenresJson(existing.genres_json, existing.category);
+    const genresJson = JSON.stringify(resolvedGenres);
     const category =
       typeof body.category === 'string' && body.category.trim()
         ? body.category.trim()
-        : (existing.category ?? 'Fiction');
+        : resolvedGenres[0] || existing.category || 'Fiction';
     const coverKey = validateOptionalR2Key(body.cover_r2_key, existing.cover_r2_key);
     const pdfKey = validateOptionalR2Key(body.pdf_r2_key, existing.pdf_r2_key);
     const isPremium =
@@ -107,7 +117,7 @@ export const onRequestPut: PagesFunction<Env, 'id'> = async ({ request, env, par
 
     await env.DB.prepare(
       `UPDATE books
-       SET slug = ?, title = ?, author = ?, synopsis = ?, cover_r2_key = ?, pdf_r2_key = ?, price_ngn = ?, is_premium = ?, category = ?, published_at = ?
+       SET slug = ?, title = ?, author = ?, synopsis = ?, cover_r2_key = ?, pdf_r2_key = ?, price_ngn = ?, is_premium = ?, category = ?, genres_json = ?, published_at = ?
        WHERE id = ?`
     )
       .bind(
@@ -120,6 +130,7 @@ export const onRequestPut: PagesFunction<Env, 'id'> = async ({ request, env, par
         priceNgn,
         isPremium,
         category,
+        genresJson,
         publishedAt,
         existing.id
       )
@@ -133,7 +144,7 @@ export const onRequestPut: PagesFunction<Env, 'id'> = async ({ request, env, par
     }
 
     const updatedBook = await env.DB.prepare(
-      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at
+      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at
        FROM books
        WHERE id = ?
        LIMIT 1`

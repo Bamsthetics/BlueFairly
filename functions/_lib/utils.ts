@@ -152,10 +152,86 @@ export function formatChapterResponse(row: ChapterRow) {
   };
 }
 
+export function parseGenresJson(
+  genresJson: string | null | undefined,
+  fallbackCategory?: string | null
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  if (genresJson && typeof genresJson === 'string') {
+    try {
+      const parsed = JSON.parse(genresJson);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (typeof item === 'string') {
+            const trimmed = item.trim();
+            if (trimmed && !seen.has(trimmed.toLowerCase())) {
+              seen.add(trimmed.toLowerCase());
+              result.push(trimmed);
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore invalid JSON and fall back to legacy category
+    }
+  }
+
+  if (result.length === 0 && fallbackCategory && fallbackCategory.trim()) {
+    result.push(fallbackCategory.trim());
+  }
+
+  return result;
+}
+
+export function normalizeGenresInput(raw: unknown): string[] | null {
+  if (raw === undefined) return null;
+
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        list = parsed;
+      } else {
+        list = [trimmed];
+      }
+    } catch {
+      list = trimmed.split(',');
+    }
+  } else {
+    return null;
+  }
+
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim();
+    if (!clean || clean.length > 80) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      normalized.push(clean);
+    }
+    if (normalized.length >= 20) break;
+  }
+
+  return normalized;
+}
+
 export function formatBookResponse(row: BookRow, chapters: ChapterRow[]) {
   const sortedChapters = [...chapters].sort(
     (a, b) => Number(a.chapter_number) - Number(b.chapter_number)
   );
+  const genres = parseGenresJson(row.genres_json, row.category);
+  const primaryCategory = row.category?.trim() || genres[0] || 'Fiction';
+
   return {
     id: row.id,
     slug: row.slug,
@@ -168,7 +244,9 @@ export function formatBookResponse(row: BookRow, chapters: ChapterRow[]) {
     has_pdf: Boolean(row.pdf_r2_key),
     price_ngn: Number(row.price_ngn ?? 0),
     is_premium: Boolean(row.is_premium),
-    category: row.category ?? 'Fiction',
+    category: primaryCategory,
+    genres,
+    genres_json: JSON.stringify(genres),
     published_at: row.published_at ?? null,
     chapters: sortedChapters.map(formatChapterResponse),
   };

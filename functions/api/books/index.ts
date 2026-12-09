@@ -8,7 +8,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
 
   try {
     const booksResult = await env.DB.prepare(
-      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at
+      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at
        FROM books
        ORDER BY COALESCE(published_at, '') DESC, id ASC`
     ).all<BookRow>();

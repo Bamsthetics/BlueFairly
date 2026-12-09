@@ -3,6 +3,7 @@ import {
   errorResponse,
   formatBookResponse,
   jsonResponse,
+  normalizeGenresInput,
   requireAdminAuth,
   sanitizeSlug,
 } from '../../../_lib/utils';
@@ -26,6 +27,8 @@ export interface BookInput {
   price_ngn?: number;
   is_premium?: boolean;
   category?: string;
+  genres?: string[];
+  genres_json?: string | string[];
   published_at?: string | null;
   chapters?: ChapterInput[];
 }
@@ -134,7 +137,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   try {
     const booksResult = await env.DB.prepare(
-      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at
+      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at
        FROM books
        ORDER BY COALESCE(published_at, '') DESC, id ASC`
     ).all<BookRow>();
@@ -199,8 +202,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const synopsis = typeof body.synopsis === 'string' ? body.synopsis.trim() : '';
+  const parsedGenres =
+    normalizeGenresInput(body.genres ?? body.genres_json) ??
+    (typeof body.category === 'string' && body.category.trim() ? [body.category.trim()] : ['Fiction']);
+  const genresList = parsedGenres.length > 0 ? parsedGenres : ['Fiction'];
+  const genresJson = JSON.stringify(genresList);
   const category =
-    typeof body.category === 'string' && body.category.trim() ? body.category.trim() : 'Fiction';
+    typeof body.category === 'string' && body.category.trim()
+      ? body.category.trim()
+      : genresList[0] || 'Fiction';
   const coverKey = validateR2Key(body.cover_r2_key);
   const pdfKey = validateR2Key(body.pdf_r2_key);
   const isPremium = body.is_premium ? 1 : 0;
@@ -225,17 +235,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     try {
       await env.DB.prepare(
-        `INSERT INTO books (slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO books (slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(slug, title, author, synopsis, coverKey, pdfKey, priceNgn, isPremium, category, publishedAt)
+        .bind(slug, title, author, synopsis, coverKey, pdfKey, priceNgn, isPremium, category, genresJson, publishedAt)
         .run();
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('NOT NULL') && msg.includes('books.id')) {
         await env.DB.prepare(
-          `INSERT INTO books (id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO books (id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             crypto.randomUUID(),
@@ -248,6 +258,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
             priceNgn,
             isPremium,
             category,
+            genresJson,
             publishedAt
           )
           .run();
@@ -257,7 +268,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
 
     const createdBook = await env.DB.prepare(
-      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at
+      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at
        FROM books
        WHERE slug = ?
        LIMIT 1`

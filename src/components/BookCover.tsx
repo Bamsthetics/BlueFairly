@@ -6,29 +6,42 @@ interface BookCoverProps {
   book: Book;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  unframed?: boolean;
 }
 
-export const BookCover: React.FC<BookCoverProps> = ({ book, className = '', size = 'md' }) => {
+export const BookCover: React.FC<BookCoverProps> = ({
+  book,
+  className = '',
+  size = 'md',
+  unframed = false,
+}) => {
   const [imgError, setImgError] = useState(false);
   const showImage = Boolean(book.coverImage && !imgError);
   const isDark = Boolean(book.accentText);
 
-  return (
-    <div
-      className={`relative overflow-hidden bg-gradient-to-br ${book.color} book-shadow border-l-[5px] border-white/50 select-none ${className}`}
-    >
-      {showImage ? (
+  if (showImage) {
+    return (
+      <div className={`relative select-none bg-transparent ${className}`}>
         <img
           src={book.coverImage}
           alt={book.title}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain block"
         />
-      ) : (
-        <>
-          {/* Subtle spine shading and inner editorial border */}
-          <div className="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/15 to-transparent pointer-events-none" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative overflow-hidden bg-gradient-to-br ${book.color} ${
+        unframed ? '' : 'book-shadow'
+      } select-none ${className}`}
+    >
+      <>
+        {/* Subtle spine shading and inner editorial border */}
+        <div className="book-spine-overlay absolute inset-0 pointer-events-none" />
           <div
             className={`absolute inset-3 border ${
               isDark ? 'border-white/15' : 'border-ink/10'
@@ -75,9 +88,8 @@ export const BookCover: React.FC<BookCoverProps> = ({ book, className = '', size
                 {book.author}
               </span>
             </div>
-          </div>
-        </>
-      )}
+        </div>
+      </>
     </div>
   );
 };

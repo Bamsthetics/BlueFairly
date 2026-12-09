@@ -3,8 +3,25 @@ import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, Search, LogOut, Library, Compass, Clock, Star, Crown, BookMarked, Download } from 'lucide-react';
 import { User, Book } from '../data';
 import { BrandMark } from './BrandMark';
+import { GeoPricing, formatSubscriptionPrice, getDefaultGeoPricing } from '../services/api';
 
-export const DashboardView = ({ user, books, onBookSelect, onLogout, onSubscribe, onAuthorClick }: { user: User, books: Book[], onBookSelect: (book: Book) => void, onLogout: () => void, onSubscribe: () => void, onAuthorClick: (name: string) => void }) => {
+export const DashboardView = ({
+  user,
+  books,
+  geoPricing = getDefaultGeoPricing(),
+  onBookSelect,
+  onLogout,
+  onSubscribe,
+  onAuthorClick,
+}: {
+  user: User;
+  books: Book[];
+  geoPricing?: GeoPricing;
+  onBookSelect: (book: Book) => void;
+  onLogout: () => void;
+  onSubscribe: () => void;
+  onAuthorClick: (name: string) => void;
+}) => {
   const [activeTab, setActiveTab] = useState<'explore' | 'library'>('explore');
   const [libraryFilter, setLibraryFilter] = useState<'all' | 'purchased' | 'downloaded'>('all');
 
@@ -57,8 +74,8 @@ export const DashboardView = ({ user, books, onBookSelect, onLogout, onSubscribe
               </div>
               <h4 className="font-serif font-bold text-lg mb-1">Upgrade</h4>
               <p className="text-xs text-ink/70 mb-4 font-medium leading-relaxed">Read everything with no limits.</p>
-              <button onClick={onSubscribe} className="w-full bg-white/90 py-2.5 rounded-lg text-sm font-bold shadow-sm hover:bg-white transition-colors">
-                Subscribe for $3
+              <button onClick={onSubscribe} className="w-full bg-white/90 py-2.5 rounded-lg text-sm font-bold shadow-sm hover:bg-white transition-colors cursor-pointer">
+                Subscribe for {formatSubscriptionPrice(geoPricing)}/mo
               </button>
             </div>
           ) : (

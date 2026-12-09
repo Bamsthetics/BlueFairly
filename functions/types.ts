@@ -79,12 +79,24 @@ export interface Env {
   SUBSCRIPTION_PRICE_NGN?: string;
 }
 
+export interface CfIncomingRequestProperties {
+  country?: string;
+  continent?: string;
+  city?: string;
+  region?: string;
+  timezone?: string;
+}
+
+export type CfRequest = Request & {
+  cf?: CfIncomingRequestProperties;
+};
+
 export interface EventContext<
   TEnv = Env,
   P extends string = string,
   Data = Record<string, unknown>
 > {
-  request: Request;
+  request: CfRequest;
   env: TEnv;
   params: Record<P, string | string[]>;
   waitUntil(promise: Promise<unknown>): void;
@@ -98,6 +110,13 @@ export type PagesFunction<
   Data = Record<string, unknown>
 > = (context: EventContext<TEnv, P, Data>) => Response | Promise<Response>;
 
+export interface GenreRow {
+  id: number | string;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
 export interface BookRow {
   id: number | string;
   slug: string;
@@ -109,6 +128,7 @@ export interface BookRow {
   price_ngn: number;
   is_premium: number;
   category: string | null;
+  genres_json?: string | null;
   published_at: string | null;
 }
 

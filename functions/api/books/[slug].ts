@@ -14,7 +14,7 @@ export const onRequestGet: PagesFunction<Env, 'slug'> = async ({ env, params }) 
 
   try {
     const book = await env.DB.prepare(
-      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, published_at
+      `SELECT id, slug, title, author, synopsis, cover_r2_key, pdf_r2_key, price_ngn, is_premium, category, genres_json, published_at
        FROM books
        WHERE slug = ?
        LIMIT 1`

@@ -1,8 +1,22 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Sparkles, CheckCircle2, Crown, ArrowRight } from 'lucide-react';
+import {
+  GeoPricing,
+  formatFreePrice,
+  formatSubscriptionPrice,
+  getDefaultGeoPricing,
+} from '../services/api';
 
-export const PricingView = ({ onSubscribe, onSkip }: { onSubscribe: () => void, onSkip: () => void }) => {
+export const PricingView = ({
+  geoPricing = getDefaultGeoPricing(),
+  onSubscribe,
+  onSkip,
+}: {
+  geoPricing?: GeoPricing;
+  onSubscribe: () => void;
+  onSkip: () => void;
+}) => {
   return (
     <motion.div 
       initial={{ opacity: 0 }}
@@ -32,7 +46,7 @@ export const PricingView = ({ onSubscribe, onSkip }: { onSubscribe: () => void, 
           <div className="bg-white border border-ink/5 p-8 rounded-3xl relative overflow-hidden shadow-sm h-full flex flex-col">
             <h3 className="text-2xl font-serif font-bold text-ink mb-2">BlueFairly Fairies</h3>
             <div className="flex items-baseline gap-1 mb-6 tabular-nums">
-              <span className="text-4xl font-bold text-ink">$0</span>
+              <span className="text-4xl font-bold text-ink">{formatFreePrice(geoPricing)}</span>
               <span className="text-ink/50 font-medium">/month</span>
             </div>
             <p className="text-ink/60 mb-8 h-12">Pay only for the stories you want to keep forever.</p>
@@ -65,7 +79,7 @@ export const PricingView = ({ onSubscribe, onSkip }: { onSubscribe: () => void, 
               <Crown className="w-6 h-6 text-yellow-400" /> BlueFairly Stars
             </h3>
             <div className="flex items-baseline gap-1 mb-6 tabular-nums">
-              <span className="text-5xl font-bold">$9</span>
+              <span className="text-5xl font-bold">{formatSubscriptionPrice(geoPricing)}</span>
               <span className="text-white/70 font-medium">/month</span>
             </div>
             <p className="text-white/90 mb-8 h-12 font-medium">Read as much as you want whenever you want.</p>
