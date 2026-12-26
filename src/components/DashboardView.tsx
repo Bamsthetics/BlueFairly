@@ -32,75 +32,83 @@ export const DashboardView = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="min-h-screen bg-bg-whimsical font-sans text-ink flex flex-col md:flex-row"
+      className="min-h-screen bg-[#F4F9FF] font-sans text-ink flex flex-col md:flex-row"
     >
       {/* Sidebar */}
-      <div className="md:w-64 bg-white border-r border-ink/5 md:flex flex-col md:fixed h-full z-20 w-full md:block hidden">
-        <div className="h-20 flex items-center px-8 border-b border-ink/5">
+      <aside className="md:w-64 bg-[#F4F9FF]/85 backdrop-blur-md md:flex flex-col md:fixed h-full z-20 w-full hidden">
+        <div className="h-20 flex items-center px-8">
           <BrandMark className="h-12 w-auto" />
         </div>
         
-        <div className="flex-1 py-8 px-6 space-y-8">
+        <div className="flex-1 py-6 px-5 space-y-8">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-ink/40 mb-4 px-2">Discover</p>
-            <nav className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-primary/45 mb-3 px-3">Discover</p>
+            <nav className="space-y-1.5">
               <button 
                 onClick={() => setActiveTab('explore')}
-                className={`w-full flex items-center gap-3 px-3 py-2 font-medium rounded-lg transition-colors ${activeTab === 'explore' ? 'bg-primary/5 text-primary' : 'text-ink/70 hover:text-ink hover:bg-ink/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-full transition-all cursor-pointer ${
+                  activeTab === 'explore'
+                    ? 'bg-white text-primary shadow-[0_4px_16px_rgba(30,58,138,0.08)] font-semibold'
+                    : 'text-[#262626]/75 hover:text-primary hover:bg-white/60'
+                }`}
               >
-                <Compass className={`w-5 h-5 ${activeTab === 'explore' ? '' : 'opacity-70'}`} /> Explore
+                <Compass className={`w-4 h-4 ${activeTab === 'explore' ? 'text-primary' : 'opacity-70'}`} /> Explore
               </button>
             </nav>
           </div>
           
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-ink/40 mb-4 px-2">My Books</p>
-            <nav className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-primary/45 mb-3 px-3">My Books</p>
+            <nav className="space-y-1.5">
               <button 
                 onClick={() => setActiveTab('library')}
-                className={`w-full flex items-center gap-3 px-3 py-2 font-medium rounded-lg transition-colors ${activeTab === 'library' ? 'bg-primary/5 text-primary' : 'text-ink/70 hover:text-ink hover:bg-ink/5'}`}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-full transition-all cursor-pointer ${
+                  activeTab === 'library'
+                    ? 'bg-white text-primary shadow-[0_4px_16px_rgba(30,58,138,0.08)] font-semibold'
+                    : 'text-[#262626]/75 hover:text-primary hover:bg-white/60'
+                }`}
               >
-                <Library className={`w-5 h-5 ${activeTab === 'library' ? '' : 'opacity-70'}`} /> My Collection
+                <Library className={`w-4 h-4 ${activeTab === 'library' ? 'text-primary' : 'opacity-70'}`} /> My Collection
               </button>
             </nav>
           </div>
         </div>
 
-        <div className="p-6 border-t border-ink/5 pt-6 pb-8">
+        <div className="p-5 pt-4 pb-8">
           {!user.isSubscribed ? (
-            <div className="bg-gradient-to-br from-[#E2A6A2] to-[#F3D7D5] p-5 rounded-2xl book-shadow mb-6 text-center text-ink flex flex-col items-center">
-              <div className="w-10 h-10 bg-white/40 rounded-full flex items-center justify-center mb-3 text-ink">
+            <div className="bg-gradient-to-br from-[#1E3A8A] to-[#102660] p-5 rounded-2xl shadow-lg shadow-primary/15 mb-6 text-center text-white flex flex-col items-center">
+              <div className="w-10 h-10 bg-white/15 rounded-full flex items-center justify-center mb-3 text-amber-300">
                  <Crown className="w-5 h-5" />
               </div>
-              <h4 className="font-serif font-bold text-lg mb-1">Upgrade</h4>
-              <p className="text-xs text-ink/70 mb-4 font-medium leading-relaxed">Read everything with no limits.</p>
-              <button onClick={onSubscribe} className="w-full bg-white/90 py-2.5 rounded-lg text-sm font-bold shadow-sm hover:bg-white transition-colors cursor-pointer">
+              <h4 className="font-serif font-bold text-lg mb-1 text-white">BlueFairly Stars</h4>
+              <p className="text-xs text-white/80 mb-4 leading-relaxed">Read everything with no limits.</p>
+              <button onClick={onSubscribe} className="w-full bg-white text-primary py-2.5 px-4 rounded-full text-xs font-bold shadow-sm hover:bg-white/95 transition-colors cursor-pointer">
                 Subscribe for {formatSubscriptionPrice(geoPricing)}/mo
               </button>
             </div>
           ) : (
-            <div className="bg-primary/5 border border-primary/10 p-5 rounded-2xl mb-6 text-center">
+            <div className="bg-white/80 border border-primary/10 p-5 rounded-2xl mb-6 text-center shadow-xs">
                <div className="text-primary font-serif font-bold mb-1">Active Member</div>
                <p className="text-xs text-ink/60">Unlimited reading unlocked</p>
             </div>
           )}
 
-          <div className="flex items-center gap-3 px-2">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-serif font-bold text-lg">
+          <div className="flex items-center gap-3 px-2 py-2 rounded-2xl hover:bg-white/60 transition-colors">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-serif font-bold text-lg shrink-0">
               {user.name.charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 truncate">
-               <div className="text-sm font-bold text-ink truncate">{user.name}</div>
-               <div className="text-xs text-ink/50 truncate cursor-pointer hover:text-primary transition-colors" onClick={onLogout}>Sign out</div>
+               <div className="text-sm font-bold text-[#151515] truncate">{user.name}</div>
+               <button type="button" className="text-xs text-ink/55 truncate cursor-pointer hover:text-primary transition-colors bg-transparent border-none p-0" onClick={onLogout}>Sign out</button>
             </div>
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Main Content */}
       <div className="flex-1 md:ml-64 relative min-h-screen">
-        <div className="absolute inset-0 pattern-dots pointer-events-none opacity-50" />
-        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-white to-transparent pointer-events-none" />
+        <div className="absolute inset-0 pattern-dots pointer-events-none opacity-40" />
+        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-[#F4F9FF] to-transparent pointer-events-none" />
 
         <div className="relative z-10 px-8 lg:px-12 py-10 max-w-6xl mx-auto mt-16 md:mt-0">
           
@@ -270,7 +278,7 @@ export const DashboardView = ({
       </div>
 
       {/* Mobile Bottom Nav (Optional, since sidebar is hidden) */}
-      <div className="md:hidden fixed bottom-0 left-0 w-full bg-white border-t border-ink/5 z-50 flex justify-around p-3 pb-safe">
+      <div className="md:hidden fixed bottom-0 left-0 w-full bg-[#F4F9FF]/90 backdrop-blur-xl border-t border-primary/10 z-50 flex justify-around p-3 pb-safe">
          <button 
            onClick={() => setActiveTab('explore')}
            className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-colors ${activeTab === 'explore' ? 'text-primary' : 'text-ink/50'}`}

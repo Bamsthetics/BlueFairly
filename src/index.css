@@ -15,6 +15,11 @@
 }
 
 @layer base {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(30, 58, 138, 0.22) #F4F9FF;
+  }
+
   body {
     font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
     background-color: var(--color-bg-whimsical);
@@ -26,6 +31,25 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: "Playfair", ui-serif, Georgia, serif;
   }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F4F9FF;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(30, 58, 138, 0.22);
+  border-radius: 9999px;
+  border: 2px solid #F4F9FF;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(30, 58, 138, 0.42);
 }
 
 .pattern-dots {
